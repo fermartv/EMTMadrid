@@ -23,15 +23,15 @@ def test_credentials_none_values() -> None:
     """Test Credentials initialization with None values raises error."""
     # Test None email
     with pytest.raises(InvalidCredentialsError):
-        Credentials(email=None, password="password")  # type: ignore[arg-type]
+        Credentials(email=None, password="password")  # ty: ignore[invalid-argument-type]
 
     # Test None password
     with pytest.raises(InvalidCredentialsError):
-        Credentials(email="email@example.com", password=None)  # type: ignore[arg-type]
+        Credentials(email="email@example.com", password=None)  # ty: ignore[invalid-argument-type]
 
     # Test both None
     with pytest.raises(InvalidCredentialsError):
-        Credentials(email=None, password=None)  # type: ignore[arg-type]
+        Credentials(email=None, password=None)  # ty: ignore[invalid-argument-type]
 
 
 def test_credentials_empty_strings() -> None:

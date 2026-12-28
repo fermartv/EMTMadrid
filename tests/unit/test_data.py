@@ -10,9 +10,12 @@ class TestData:
         line_numbers: list[str] | None = None,
         stop_name: str = "Test Stop",
         stop_address: str = "Test Address",
-        stop_coordinates: list[float] = [0, 0],
+        stop_coordinates: list[float] | None = None,
         bus_arrivals: list[BusArrival] | None = None,
     ) -> Stop:
+        if stop_coordinates is None:
+            stop_coordinates = [0.0, 0.0]
+
         lines = [
             Line(
                 line_number=str(num),
@@ -36,13 +39,16 @@ class TestData:
         line: str = "1",
         bus_id: int = 100,
         destination: str = "Test Destination",
-        coordinates: list[float] = [0.0, 0.0],
+        coordinates: list[float] | None = None,
         estimate_arrive_sec: int | None = None,
         distance_bus: int | None = None,
         is_head: bool = False,
         deviation: int = 0,
         position_type_bus: str = "0",
     ) -> BusArrival:
+        if coordinates is None:
+            coordinates = [0.0, 0.0]
+
         return BusArrival(
             line=line,
             bus_id=bus_id,

@@ -67,9 +67,15 @@ test:  ## Run tests.
 test-coverage:  ## Run tests.
 	uv run pytest tests -ra --cov=emt_madrid --cov-report=html
 
+HOST_ARCH := $(shell uname -m)
+CONTAINER_ARCH ?= $(if $(filter arm64 aarch64,$(HOST_ARCH)),linux/arm64,linux/amd64)
+ACT_DAEMON_SOCKET ?= -
+
 .PHONY: test-gitflow-actions
 test-gitflow-actions:  ## Test CI actions.
-	act -W .github/workflows/tests.yml --container-architecture linux/amd64
+	act -W .github/workflows/tests.yml \
+		--container-architecture $(CONTAINER_ARCH) \
+		--container-daemon-socket $(ACT_DAEMON_SOCKET)
 
 .PHONY: pre-commit
 pre-commit: pre-requirements checks test test-gitflow-actions

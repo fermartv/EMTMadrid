@@ -1,8 +1,9 @@
-from emt_madrid.domain.stop import Stop
-from emt_madrid.domain.line import Line
-from emt_madrid.domain.bus_arrival import BusArrival
 from datetime import time
+
+from emt_madrid.domain.bus_arrival import BusArrival
 from emt_madrid.domain.day_type import DayType
+from emt_madrid.domain.line import Line
+from emt_madrid.domain.stop import Stop
 
 STOP_ID = 72
 STOP_NAME = "Cibeles-Casa de América"
@@ -201,6 +202,13 @@ STOP_GET_ARRIVALS_NOT_FOUND_RESPONSE = {
         {"EN": "Bus Stop disabled or not exists"},
     ],
     "datetime": "2023-07-10T19:33:32.596198",
+    "data": [{"Arrive": [], "StopInfo": [], "ExtraInfo": [], "Incident": {}}],
+}
+
+STOP_GET_ARRIVALS_EMPTY_RESPONSE = {
+    "code": "00",
+    "description": "Data recovered OK",
+    "datetime": "2023-07-10T19:29:24.959411",
     "data": [{"Arrive": [], "StopInfo": [], "ExtraInfo": [], "Incident": {}}],
 }
 

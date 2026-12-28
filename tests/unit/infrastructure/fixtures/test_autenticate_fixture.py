@@ -1,4 +1,6 @@
-from datetime import datetime, timedelta, UTC
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
 from emt_madrid.infrastructure.emt_api_client import Credentials
 
 EMAIL = "email"
@@ -10,7 +12,7 @@ TOKEN = "12345678-abcd-1234-abcd-1234567890ab"
 now_plus_1h = int((datetime.now(UTC) + timedelta(days=1)).timestamp() * 1000)
 
 # Example response for endpoint "v1/mobilitylabs/user/login/"
-LOGIN_OK_RESPONSE = {
+LOGIN_OK_RESPONSE: dict[str, Any] = {
     "code": "01",
     "description": "Token extend  into control-cache Data recovered OK",
     "datetime": "2025-07-16T18:06:12.978943",

@@ -7,16 +7,16 @@ class EMTRepository(ABC):
     """EMT repository interface."""
 
     @abstractmethod
-    def get_stop_info(self, stop_id: int) -> Stop:
+    async def get_stop_info(self, stop_id: int) -> Stop:
         """Get information about a bus stop."""
         raise NotImplementedError
 
     @abstractmethod
-    def get_nearby_stops(self, stop_id: int) -> Stop:
+    async def get_nearby_stops(self, stop_id: int) -> Stop:
         """Get information about nearby stops."""
         raise NotImplementedError
 
     @abstractmethod
-    def get_arrivals(self, stop: Stop) -> Stop:
+    async def get_arrivals(self, stop: Stop) -> Stop:
         """Get information about arrivals at a specific stop."""
         raise NotImplementedError

@@ -1,8 +1,6 @@
-from typing import Optional
-
 from emt_madrid.domain.emt_repository import EMTRepository
-from emt_madrid.domain.stop import Stop
 from emt_madrid.domain.exceptions import APIResponseError
+from emt_madrid.domain.stop import Stop
 
 
 class GetStopInfo:
@@ -19,12 +17,12 @@ class GetStopInfo:
     """
 
     def __init__(
-        self, repository: EMTRepository, stop_id: int, lines: Optional[list[str]] = None
+        self, repository: EMTRepository, stop_id: int, lines: list[str] | None = None
     ) -> None:
         """Initialize GetStopInfo object."""
         self._repository: EMTRepository = repository
         self._stop_id: int = stop_id
-        self._lines: Optional[list[str]] = lines
+        self._lines: list[str] | None = lines
 
     async def execute(self) -> Stop:
         """

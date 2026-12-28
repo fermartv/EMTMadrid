@@ -1,11 +1,12 @@
 import asyncio
 import json
 import os
-from typing import Any, Dict, List
+from typing import Any
 
 import aiohttp
 from dotenv import load_dotenv
 
+from emt_madrid.domain.exceptions import EMTError
 from emt_madrid.main import EMTClient
 
 # Load environment variables from .env file
@@ -21,7 +22,7 @@ OUTPUT_FILE = "stops.json"
 semaphore = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
 
 
-async def fetch_stop(stop_id: int, session: aiohttp.ClientSession) -> Dict[str, Any]:
+async def fetch_stop(stop_id: int, session: aiohttp.ClientSession) -> dict[str, Any]:
     """Fetch information for a single stop."""
     async with semaphore:
         try:
@@ -63,12 +64,12 @@ async def fetch_stop(stop_id: int, session: aiohttp.ClientSession) -> Dict[str, 
                 else None
             )
             return {"stop_id": stop_id, "data": stop_dict, "error": None}
-        except Exception as e:
-            print(f"Error fetching stop {stop_id}: {str(e)}")
+        except (EMTError, aiohttp.ClientError, ValueError) as e:
+            print(f"Error fetching stop {stop_id}: {e!s}")
             return {"stop_id": stop_id, "data": None, "error": str(e)}
 
 
-async def fetch_all_stops() -> List[Dict[str, Any]]:
+async def fetch_all_stops() -> list[dict[str, Any]]:
     """Fetch information for all stops from START_STOP to END_STOP."""
     async with aiohttp.ClientSession() as session:
         tasks = [
@@ -77,11 +78,11 @@ async def fetch_all_stops() -> List[Dict[str, Any]]:
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
         # Filter out any exceptions that weren't caught
-        valid_results = [r for r in results if not isinstance(r, Exception)]
+        valid_results = [r for r in results if isinstance(r, dict)]
         return valid_results
 
 
-def save_results(results: List[Dict[str, Any]]) -> None:
+def save_results(results: list[dict[str, Any]]) -> None:
     """Save results to a JSON file."""
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         json.dump(results, f, ensure_ascii=False, indent=2)

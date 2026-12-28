@@ -1,4 +1,4 @@
-from typing import Any, Dict, Optional, Union
+from typing import Any
 from urllib.parse import urljoin
 
 import aiohttp
@@ -16,20 +16,20 @@ class HTTPClient:
     """
 
     def __init__(
-        self, config: EMTAPIConfig, session: Optional[aiohttp.ClientSession] = None
+        self, config: EMTAPIConfig, session: aiohttp.ClientSession | None = None
     ) -> None:
         """Initialize HTTPClient with default base URL"""
-        self.session: Optional[aiohttp.ClientSession] = session
+        self.session: aiohttp.ClientSession | None = session
         self.base_url: str = config.BASE_URL
 
     async def exchange(
         self,
         method: str,
         endpoint: str,
-        params: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str]] = None,
-        headers: Optional[Dict[str, str]] = None,
-    ) -> Dict[str, Any]:
+        params: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
         """
         Make an HTTP request with the specified method
 
@@ -46,9 +46,13 @@ class HTTPClient:
         Raises:
             aiohttp.ClientResponseError: If HTTP response status is not successful
         """
+        session = self.session
+        if session is None:
+            raise RuntimeError("HTTPClient session is not initialized")
+
         url = urljoin(self.base_url, endpoint)
 
-        async with self.session.request(
+        async with session.request(
             method=method,
             url=url,
             params=params,

@@ -68,6 +68,7 @@ import asyncio
 from aiohttp import ClientSession
 from emt_madrid import EMTClient
 
+
 async def main():
     # Replace these with your actual credentials
     EMAIL = "your-email@example.com"
@@ -85,9 +86,10 @@ async def main():
 
         # Fetch stop information and arrivals
         arrivals = await emt_client.get_arrivals()
-        
+
         # Get and display the data
         print("Stop Information:", arrivals)
+
 
 if __name__ == "__main__":
     asyncio.run(main())

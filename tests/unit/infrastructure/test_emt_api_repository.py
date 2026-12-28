@@ -1,27 +1,29 @@
-import pytest
 import unittest.mock
 
+import pytest
+
+from emt_madrid.domain.exceptions import ArrivalsNotFoundError, StopNotFoundError
 from emt_madrid.infrastructure.emt_api_repository import EMTAPIRepository
-from tests.unit.infrastructure.fixtures.test_stop_get_info_fixture import (
-    STOP_GET_INFO_OK_RESPONSE,
-    STOP_GET_INFO_OK,
-    STOP_GET_INFO_NOT_FOUND_RESPONSE,
-    STOP_GET_INFO_DETAIL_NOT_AVAILABLE_RESPONSE,
-    STOP_GET_INFO_NO_DATA_RESPONSE,
-)
-from tests.unit.infrastructure.fixtures.test_get_nearby_stops_fixture import (
-    GET_NEARBY_STOPS_OK_RESPONSE,
-    GET_NEARBY_STOPS_OK,
-    GET_NEARBY_STOPS_NOT_FOUND_RESPONSE,
-    GET_NEARBY_STOPS_NO_DATA_RESPONSE,
-)
 from tests.unit.infrastructure.fixtures.test_get_arrivals_fixture import (
+    STOP_GET_ARRIVALS_EMPTY_RESPONSE,
+    STOP_GET_ARRIVALS_NO_DATA_RESPONSE,
+    STOP_GET_ARRIVALS_NOT_FOUND_RESPONSE,
     STOP_GET_ARRIVALS_OK,
     STOP_GET_ARRIVALS_OK_RESPONSE,
-    STOP_GET_ARRIVALS_NOT_FOUND_RESPONSE,
-    STOP_GET_ARRIVALS_NO_DATA_RESPONSE,
 )
-from emt_madrid.domain.exceptions import ArrivalsNotFoundError, StopNotFoundError
+from tests.unit.infrastructure.fixtures.test_get_nearby_stops_fixture import (
+    GET_NEARBY_STOPS_NO_DATA_RESPONSE,
+    GET_NEARBY_STOPS_NOT_FOUND_RESPONSE,
+    GET_NEARBY_STOPS_OK,
+    GET_NEARBY_STOPS_OK_RESPONSE,
+)
+from tests.unit.infrastructure.fixtures.test_stop_get_info_fixture import (
+    STOP_GET_INFO_DETAIL_NOT_AVAILABLE_RESPONSE,
+    STOP_GET_INFO_NO_DATA_RESPONSE,
+    STOP_GET_INFO_NOT_FOUND_RESPONSE,
+    STOP_GET_INFO_OK,
+    STOP_GET_INFO_OK_RESPONSE,
+)
 
 
 class FakeEMTAuthenticatedClient:
@@ -140,6 +142,20 @@ class TestGetArrivals:
         stop = await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
 
         assert stop == STOP_GET_ARRIVALS_OK
+
+    @pytest.mark.asyncio
+    async def test_get_arrivals_empty_returns_stop_without_arrivals(self) -> None:
+        emt_authenticated_client = FakeEMTAuthenticatedClient(
+            STOP_GET_ARRIVALS_EMPTY_RESPONSE
+        )
+        emt_api_repository = EMTAPIRepository(emt_authenticated_client)  # type: ignore
+
+        stop = await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
+
+        assert stop.bus_arrivals == []
+        for line in stop.stop_lines:
+            assert line.arrival is None
+            assert line.next_arrival is None
 
     @pytest.mark.asyncio
     async def test_get_arrivals_not_found(self) -> None:

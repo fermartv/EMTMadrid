@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import time
-from typing import Optional
+
 from emt_madrid.domain.day_type import DayType
 
 
@@ -11,13 +11,13 @@ class Line:
     line_number: str
     origin: str
     destination: str
-    max_frequency: Optional[int] = None
-    min_frequency: Optional[int] = None
-    start_time: Optional[time] = None
-    end_time: Optional[time] = None
-    day_type: Optional[DayType] = None
-    arrival: Optional[int] = None
-    next_arrival: Optional[int] = None
+    max_frequency: int | None = None
+    min_frequency: int | None = None
+    start_time: time | None = None
+    end_time: time | None = None
+    day_type: DayType | None = None
+    arrival: int | None = None
+    next_arrival: int | None = None
 
     def __str__(self) -> str:
         """Return a string representation of the line."""

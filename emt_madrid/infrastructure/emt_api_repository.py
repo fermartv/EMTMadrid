@@ -5,8 +5,8 @@ from emt_madrid.domain.day_type import DayType
 from emt_madrid.domain.emt_repository import EMTRepository
 from emt_madrid.domain.exceptions import (
     APIResponseError,
-    StopNotFoundError,
     ArrivalsNotFoundError,
+    StopNotFoundError,
 )
 from emt_madrid.domain.line import Line
 from emt_madrid.domain.stop import Stop
@@ -207,14 +207,15 @@ class EMTAPIRepository(EMTRepository):
                     message=f"No nearby stops found for stop {stop.stop_id}. Code: {response.get('code')}",
                 )
 
-            arrivals_data = response.get("data", [{}])[0].get("Arrive", [])
+            response_data = response.get("data", [])
 
-            if not arrivals_data:
+            if not response_data:
                 raise ArrivalsNotFoundError(
                     stop_id=stop.stop_id,
                     message=f"No arrival information found for stop {stop.stop_id}",
                 )
 
+            arrivals_data = response_data[0].get("Arrive", [])
             bus_arrivals = []
             line_arrivals = {}
 
