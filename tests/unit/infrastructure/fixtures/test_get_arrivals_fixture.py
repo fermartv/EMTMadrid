@@ -204,6 +204,13 @@ STOP_GET_ARRIVALS_NOT_FOUND_RESPONSE = {
     "data": [{"Arrive": [], "StopInfo": [], "ExtraInfo": [], "Incident": {}}],
 }
 
+STOP_GET_ARRIVALS_EMPTY_RESPONSE = {
+    "code": "00",
+    "description": "Data recovered OK",
+    "datetime": "2023-07-10T19:29:24.959411",
+    "data": [{"Arrive": [], "StopInfo": [], "ExtraInfo": [], "Incident": {}}],
+}
+
 STOP_GET_ARRIVALS_NO_DATA_RESPONSE = {
     "code": "00",
     "description": " Data recovered  OK  (lapsed: 1065 millsecs)",

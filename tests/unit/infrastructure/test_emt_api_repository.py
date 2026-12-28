@@ -20,6 +20,7 @@ from tests.unit.infrastructure.fixtures.test_get_arrivals_fixture import (
     STOP_GET_ARRIVALS_OK_RESPONSE,
     STOP_GET_ARRIVALS_NOT_FOUND_RESPONSE,
     STOP_GET_ARRIVALS_NO_DATA_RESPONSE,
+    STOP_GET_ARRIVALS_EMPTY_RESPONSE,
 )
 from emt_madrid.domain.exceptions import ArrivalsNotFoundError, StopNotFoundError
 
@@ -140,6 +141,20 @@ class TestGetArrivals:
         stop = await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
 
         assert stop == STOP_GET_ARRIVALS_OK
+
+    @pytest.mark.asyncio
+    async def test_get_arrivals_empty_returns_stop_without_arrivals(self) -> None:
+        emt_authenticated_client = FakeEMTAuthenticatedClient(
+            STOP_GET_ARRIVALS_EMPTY_RESPONSE
+        )
+        emt_api_repository = EMTAPIRepository(emt_authenticated_client)  # type: ignore
+
+        stop = await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
+
+        assert stop.bus_arrivals == []
+        for line in stop.stop_lines:
+            assert line.arrival is None
+            assert line.next_arrival is None
 
     @pytest.mark.asyncio
     async def test_get_arrivals_not_found(self) -> None:
