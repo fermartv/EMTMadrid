@@ -5,8 +5,8 @@ from emt_madrid.domain.day_type import DayType
 from emt_madrid.domain.emt_repository import EMTRepository
 from emt_madrid.domain.exceptions import (
     APIResponseError,
-    StopNotFoundError,
     ArrivalsNotFoundError,
+    StopNotFoundError,
 )
 from emt_madrid.domain.line import Line
 from emt_madrid.domain.stop import Stop

@@ -1,8 +1,9 @@
-from emt_madrid.domain.stop import Stop
-from emt_madrid.domain.line import Line
-from emt_madrid.domain.bus_arrival import BusArrival
 from datetime import time
+
+from emt_madrid.domain.bus_arrival import BusArrival
 from emt_madrid.domain.day_type import DayType
+from emt_madrid.domain.line import Line
+from emt_madrid.domain.stop import Stop
 
 STOP_ID = 72
 STOP_NAME = "Cibeles-Casa de América"

@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import Optional
 
 
 @dataclass
@@ -22,8 +21,8 @@ class BusArrival:
     bus_id: int
     destination: str
     coordinates: list[float]
-    estimate_arrive_sec: Optional[int] = None
-    distance_bus: Optional[int] = None
+    estimate_arrive_sec: int | None = None
+    distance_bus: int | None = None
     is_head: bool = False
     deviation: int = 0
     position_type_bus: str = "0"

@@ -1,28 +1,29 @@
-import pytest
 import unittest.mock
 
+import pytest
+
+from emt_madrid.domain.exceptions import ArrivalsNotFoundError, StopNotFoundError
 from emt_madrid.infrastructure.emt_api_repository import EMTAPIRepository
-from tests.unit.infrastructure.fixtures.test_stop_get_info_fixture import (
-    STOP_GET_INFO_OK_RESPONSE,
-    STOP_GET_INFO_OK,
-    STOP_GET_INFO_NOT_FOUND_RESPONSE,
-    STOP_GET_INFO_DETAIL_NOT_AVAILABLE_RESPONSE,
-    STOP_GET_INFO_NO_DATA_RESPONSE,
-)
-from tests.unit.infrastructure.fixtures.test_get_nearby_stops_fixture import (
-    GET_NEARBY_STOPS_OK_RESPONSE,
-    GET_NEARBY_STOPS_OK,
-    GET_NEARBY_STOPS_NOT_FOUND_RESPONSE,
-    GET_NEARBY_STOPS_NO_DATA_RESPONSE,
-)
 from tests.unit.infrastructure.fixtures.test_get_arrivals_fixture import (
+    STOP_GET_ARRIVALS_EMPTY_RESPONSE,
+    STOP_GET_ARRIVALS_NO_DATA_RESPONSE,
+    STOP_GET_ARRIVALS_NOT_FOUND_RESPONSE,
     STOP_GET_ARRIVALS_OK,
     STOP_GET_ARRIVALS_OK_RESPONSE,
-    STOP_GET_ARRIVALS_NOT_FOUND_RESPONSE,
-    STOP_GET_ARRIVALS_NO_DATA_RESPONSE,
-    STOP_GET_ARRIVALS_EMPTY_RESPONSE,
 )
-from emt_madrid.domain.exceptions import ArrivalsNotFoundError, StopNotFoundError
+from tests.unit.infrastructure.fixtures.test_get_nearby_stops_fixture import (
+    GET_NEARBY_STOPS_NO_DATA_RESPONSE,
+    GET_NEARBY_STOPS_NOT_FOUND_RESPONSE,
+    GET_NEARBY_STOPS_OK,
+    GET_NEARBY_STOPS_OK_RESPONSE,
+)
+from tests.unit.infrastructure.fixtures.test_stop_get_info_fixture import (
+    STOP_GET_INFO_DETAIL_NOT_AVAILABLE_RESPONSE,
+    STOP_GET_INFO_NO_DATA_RESPONSE,
+    STOP_GET_INFO_NOT_FOUND_RESPONSE,
+    STOP_GET_INFO_OK,
+    STOP_GET_INFO_OK_RESPONSE,
+)
 
 
 class FakeEMTAuthenticatedClient:
