@@ -1,8 +1,26 @@
 """Endpoints for the EMT API."""
 
+from typing import ClassVar, TypedDict
+
+
+class EndpointBase(TypedDict):
+    description: str
+    endpoint: str
+    method: str
+    headers: dict[str, str]
+    responses: dict[str, str]
+
+
+class EndpointWithoutData(EndpointBase):
+    data: None
+
+
+class EndpointWithData(EndpointBase):
+    data: dict[str, str]
+
 
 class Auth:
-    LOGIN = {
+    LOGIN: ClassVar[EndpointWithoutData] = {
         "description": "Endpoint to authenticate and get an access token.",
         "endpoint": "v1/mobilitylabs/user/login/",
         "method": "GET",
@@ -18,7 +36,7 @@ class Auth:
 
 
 class Stops:
-    DETAIL = {
+    DETAIL: ClassVar[EndpointWithoutData] = {
         "description": "Most complete endpoint to get information about a bus stop.",
         "endpoint": "v1/transport/busemtmad/stops/{stop_id}/detail/",
         "method": "GET",
@@ -33,7 +51,7 @@ class Stops:
         },
     }
 
-    ARROUNDSTOP = {
+    ARROUNDSTOP: ClassVar[EndpointWithoutData] = {
         "description": "Get information about stops around a specific stop.",
         "endpoint": "v2/transport/busemtmad/stops/arroundstop/{stop_id}/0/",
         "method": "GET",
@@ -46,7 +64,7 @@ class Stops:
         },
     }
 
-    ARRIVAL = {
+    ARRIVAL: ClassVar[EndpointWithData] = {
         "description": "Get information about arrivals at a specific stop.",
         "endpoint": "v2/transport/busemtmad/stops/{stop_id}/arrives/",
         "method": "POST",

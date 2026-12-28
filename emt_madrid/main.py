@@ -1,15 +1,13 @@
-from typing import Optional
-
 import aiohttp
 
 from emt_madrid.domain.emt_repository import EMTRepository
 from emt_madrid.domain.stop import Stop
 from emt_madrid.infrastructure.emt_api_client import Credentials, EMTAuthenticatedClient
 from emt_madrid.infrastructure.emt_api_config import EMTAPIConfig
-from emt_madrid.infrastructure.http_client import HTTPClient
 from emt_madrid.infrastructure.emt_api_repository import EMTAPIRepository
-from emt_madrid.use_cases.get_stop_info import GetStopInfo
+from emt_madrid.infrastructure.http_client import HTTPClient
 from emt_madrid.use_cases.get_arrivals import GetArrivals
+from emt_madrid.use_cases.get_stop_info import GetStopInfo
 
 
 class EMTClient:
@@ -34,12 +32,11 @@ class EMTClient:
         password: str,
         stop_id: int,
         session: aiohttp.ClientSession,
-        lines: Optional[list[str]] = None,
+        lines: list[str] | None = None,
     ) -> None:
         """Initialize EMT client."""
-        self._repository: EMTRepository | None = None
         self._stop_id: int = stop_id
-        self._lines: Optional[list[str]] = lines
+        self._lines: list[str] | None = lines
         self._email: str = email
         self._password: str = password
         self._session: aiohttp.ClientSession = session
@@ -49,7 +46,7 @@ class EMTClient:
         emt_authenticated_client = EMTAuthenticatedClient(
             http_client=http_client, credentials=credentials
         )
-        self._repository = EMTAPIRepository(
+        self._repository: EMTRepository = EMTAPIRepository(
             emt_authenticated_client=emt_authenticated_client
         )
 
@@ -77,8 +74,10 @@ class EMTClient:
         Raises:
             ValueError: If the arrival information cannot be retrieved
         """
-        if self._stop is None:
-            await self.get_stop_info()
-        get_arrivals = GetArrivals(self._repository, self._stop)
+        stop = self._stop
+        if stop is None:
+            stop = await self.get_stop_info()
+
+        get_arrivals = GetArrivals(self._repository, stop)
         self._stop = await get_arrivals.execute()
         return self._stop

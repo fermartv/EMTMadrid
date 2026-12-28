@@ -1,13 +1,13 @@
 from datetime import datetime
-from typing import Any, Dict, Optional, Union
+from typing import Any
 
-from emt_madrid.infrastructure.emt_api_endpoints import Auth
-from emt_madrid.infrastructure.http_client import HTTPClient
 from emt_madrid.domain.exceptions import (
+    APILimitExceededError,
     AuthenticationError,
     InvalidCredentialsError,
-    APILimitExceededError,
 )
+from emt_madrid.infrastructure.emt_api_endpoints import Auth
+from emt_madrid.infrastructure.http_client import HTTPClient
 
 
 class Credentials:
@@ -47,8 +47,8 @@ class Token:
 
     def __init__(self) -> None:
         """Initialize Token object."""
-        self.token: Optional[str] = None
-        self.expires_at: Optional[datetime] = None
+        self.token: str | None = None
+        self.expires_at: datetime | None = None
 
     @property
     def is_expired(self) -> bool:
@@ -84,14 +84,17 @@ class EMTAuthenticatedClient:
             AuthenticationError: If authentication fails due to invalid credentials
             Exception: For any other authentication failures
         """
-        Auth.LOGIN["headers"]["email"] = self._credentials.email
-        Auth.LOGIN["headers"]["password"] = self._credentials.password
+        headers = {
+            **Auth.LOGIN["headers"],
+            "email": self._credentials.email,
+            "password": self._credentials.password,
+        }
 
         try:
             response = await self._http_client.exchange(
                 method=Auth.LOGIN["method"],
                 endpoint=Auth.LOGIN["endpoint"],
-                headers=Auth.LOGIN["headers"],
+                headers=headers,
             )
             response_data = response
 
@@ -105,25 +108,24 @@ class EMTAuthenticatedClient:
                 response_data["code"]
                 == Auth.LOGIN["responses"]["authentication_successful"]
             ):
-                self._token.token = response_data.get("data")[0].get("accessToken")
-                token_expiration_date = (
-                    response_data.get("data")[0].get("tokenDteExpiration").get("$date")
-                )
+                login_data = response_data["data"][0]
+                self._token.token = login_data["accessToken"]
+                token_expiration_date = login_data["tokenDteExpiration"]["$date"]
                 self._token.expires_at = datetime.fromtimestamp(
                     token_expiration_date / 1000
                 )
 
         except Exception as e:
-            raise AuthenticationError(f"Authentication failed: {str(e)}") from e
+            raise AuthenticationError(f"Authentication failed: {e!s}") from e
 
     async def exchange(
         self,
         method: str,
         endpoint: str,
-        params: Optional[Dict[str, Any]] = None,
-        data: Optional[Union[Dict[str, Any], str]] = None,
-        headers: Optional[Dict[str, str]] = None,
-    ) -> Dict[str, Any]:
+        params: dict[str, Any] | None = None,
+        data: dict[str, Any] | str | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
         """Make an authenticated HTTP request to the EMT API.
 
         This method automatically handles authentication token management,
@@ -147,5 +149,10 @@ class EMTAuthenticatedClient:
         """
         if self._token.is_expired or self._token.token is None:
             await self._authenticate()
-        headers = {"accessToken": self._token.token}
+
+        token = self._token.token
+        if token is None:
+            raise AuthenticationError("Authentication did not return an access token")
+
+        headers = {"accessToken": token}
         return await self._http_client.exchange(method, endpoint, params, data, headers)
