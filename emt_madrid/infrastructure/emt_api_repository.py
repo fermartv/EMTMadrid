@@ -214,6 +214,11 @@ class EMTAPIRepository(EMTRepository):
                     message=f"No nearby stops found for stop {stop.stop_id}. Code: {response.get('code')}",
                 )
 
+            if response.get("code") != Stops.ARRIVAL["responses"]["arrivals_retrieved"]:
+                raise APIResponseError(
+                    f"Unexpected response from arrivals endpoint for stop {stop.stop_id}. Code: {response.get('code')}"
+                )
+
             response_data = response.get("data", [])
             arrivals_data = response_data[0].get("Arrive", []) if response_data else []
             bus_arrivals = []

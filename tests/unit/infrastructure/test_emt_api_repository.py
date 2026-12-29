@@ -5,6 +5,7 @@ import pytest
 from emt_madrid.domain.exceptions import (
     APILimitExceededError,
     APIResponseError,
+    ArrivalsNotFoundError,
     StopNotFoundError,
 )
 from emt_madrid.infrastructure.emt_api_repository import EMTAPIRepository
@@ -15,6 +16,7 @@ from tests.unit.infrastructure.fixtures.test_get_arrivals_fixture import (
     STOP_GET_ARRIVALS_NOT_FOUND_RESPONSE,
     STOP_GET_ARRIVALS_OK,
     STOP_GET_ARRIVALS_OK_RESPONSE,
+    STOP_GET_ARRIVALS_UNKNOWN_CODE_RESPONSE,
 )
 from tests.unit.infrastructure.fixtures.test_get_nearby_stops_fixture import (
     GET_NEARBY_STOPS_NO_DATA_RESPONSE,
@@ -203,3 +205,16 @@ class TestGetArrivals:
 
         with pytest.raises(APILimitExceededError):
             await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
+
+    @pytest.mark.asyncio
+    async def test_get_arrivals_unknown_code(self) -> None:
+        emt_authenticated_client = FakeEMTAuthenticatedClient(
+            STOP_GET_ARRIVALS_UNKNOWN_CODE_RESPONSE
+        )
+        emt_api_repository = EMTAPIRepository(emt_authenticated_client)  # type: ignore
+
+        with pytest.raises(APIResponseError) as exc_info:
+            await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
+
+        assert "99" in str(exc_info.value)
+        assert not isinstance(exc_info.value, ArrivalsNotFoundError)

@@ -223,3 +223,9 @@ STOP_GET_ARRIVALS_LIMIT_EXCEEDED_RESPONSE = {
     "description": "Limit use API reached",
     "data": [],
 }
+
+STOP_GET_ARRIVALS_UNKNOWN_CODE_RESPONSE = {
+    "code": "99",
+    "description": "Unknown error",
+    "data": [],
+}
