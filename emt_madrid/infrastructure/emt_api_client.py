@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from emt_madrid.domain.exceptions import (
@@ -104,16 +104,23 @@ class EMTAuthenticatedClient:
                 raise AuthenticationError("User does not exist")
             if response_data["code"] == Auth.LOGIN["responses"]["api_limit_exceeded"]:
                 raise APILimitExceededError("API limit exceeded")
-            if (
-                response_data["code"]
-                == Auth.LOGIN["responses"]["authentication_successful"]
+            if response_data["code"] in (
+                Auth.LOGIN["responses"]["token_extended"],
+                Auth.LOGIN["responses"]["token_registered"],
             ):
                 login_data = response_data["data"][0]
                 self._token.token = login_data["accessToken"]
-                token_expiration_date = login_data["tokenDteExpiration"]["$date"]
-                self._token.expires_at = datetime.fromtimestamp(
-                    token_expiration_date / 1000
-                )
+                if "tokenDteExpiration" in login_data:
+                    # Token extended from cache: absolute expiration date.
+                    token_expiration_date = login_data["tokenDteExpiration"]["$date"]
+                    self._token.expires_at = datetime.fromtimestamp(
+                        token_expiration_date / 1000
+                    )
+                else:
+                    # Freshly registered token: only its lifetime in seconds.
+                    self._token.expires_at = datetime.now() + timedelta(
+                        seconds=login_data["tokenSecExpiration"]
+                    )
 
         except Exception as e:
             raise AuthenticationError(f"Authentication failed: {e!s}") from e

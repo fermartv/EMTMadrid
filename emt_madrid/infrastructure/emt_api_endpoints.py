@@ -27,7 +27,8 @@ class Auth:
         "headers": {"email": "", "password": ""},
         "data": None,
         "responses": {
-            "authentication_successful": "01",
+            "token_extended": "01",
+            "token_registered": "00",
             "invalid_password": "89",
             "user_does_not_exist": "92",
             "api_limit_exceeded": "98",
