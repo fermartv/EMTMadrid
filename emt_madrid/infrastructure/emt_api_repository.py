@@ -49,6 +49,15 @@ class EMTAPIRepository(EMTRepository):
 
             if (
                 response.get("code", {})
+                == Stops.ARROUNDSTOP["responses"]["stop_not_found"]
+            ):
+                raise StopNotFoundError(
+                    stop_id=stop_id,
+                    message=f"Stop {stop_id} not found. Code: {response.get('code')}",
+                )
+
+            if (
+                response.get("code", {})
                 != Stops.ARROUNDSTOP["responses"]["stop_data_retrieved"]
             ):
                 raise APIResponseError(
@@ -78,6 +87,8 @@ class EMTAPIRepository(EMTRepository):
                 stop_lines=lines,
             )
 
+        except EMTError:
+            raise
         except Exception as e:
             raise StopNotFoundError(stop_id, str(e)) from e
 
@@ -155,6 +166,8 @@ class EMTAPIRepository(EMTRepository):
                 stop_lines=lines,
             )
 
+        except EMTError:
+            raise
         except Exception as e:
             raise StopNotFoundError(stop_id, str(e)) from e
 

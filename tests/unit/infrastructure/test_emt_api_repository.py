@@ -85,7 +85,7 @@ class TestStopGetInfo:
         emt_authenticated_client = FakeEMTAuthenticatedClient()
         emt_api_repository = EMTAPIRepository(emt_authenticated_client)  # type: ignore
 
-        with pytest.raises(StopNotFoundError):
+        with pytest.raises(APIResponseError):
             await emt_api_repository.get_stop_info(STOP_GET_INFO_OK.stop_id)
 
     @pytest.mark.asyncio
@@ -95,7 +95,7 @@ class TestStopGetInfo:
         )
         emt_api_repository = EMTAPIRepository(emt_authenticated_client)  # type: ignore
 
-        with pytest.raises(StopNotFoundError):
+        with pytest.raises(APIResponseError):
             await emt_api_repository.get_stop_info(STOP_GET_INFO_OK.stop_id)
 
 
@@ -126,7 +126,7 @@ class TestGetNearbyStops:
         emt_authenticated_client = FakeEMTAuthenticatedClient()
         emt_api_repository = EMTAPIRepository(emt_authenticated_client)  # type: ignore
 
-        with pytest.raises(StopNotFoundError):
+        with pytest.raises(APIResponseError):
             await emt_api_repository.get_nearby_stops(GET_NEARBY_STOPS_OK.stop_id)
 
     @pytest.mark.asyncio
