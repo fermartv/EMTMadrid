@@ -2,7 +2,11 @@ import unittest.mock
 
 import pytest
 
-from emt_madrid.domain.exceptions import ArrivalsNotFoundError, StopNotFoundError
+from emt_madrid.domain.exceptions import (
+    APIResponseError,
+    ArrivalsNotFoundError,
+    StopNotFoundError,
+)
 from emt_madrid.infrastructure.emt_api_repository import EMTAPIRepository
 from tests.unit.infrastructure.fixtures.test_get_arrivals_fixture import (
     STOP_GET_ARRIVALS_EMPTY_RESPONSE,
@@ -158,13 +162,13 @@ class TestGetArrivals:
             assert line.next_arrival is None
 
     @pytest.mark.asyncio
-    async def test_get_arrivals_not_found(self) -> None:
+    async def test_get_arrivals_stop_not_found(self) -> None:
         emt_authenticated_client = FakeEMTAuthenticatedClient(
             STOP_GET_ARRIVALS_NOT_FOUND_RESPONSE
         )
         emt_api_repository = EMTAPIRepository(emt_authenticated_client)  # type: ignore
 
-        with pytest.raises(ArrivalsNotFoundError):
+        with pytest.raises(StopNotFoundError):
             await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
 
     @pytest.mark.asyncio
@@ -172,7 +176,7 @@ class TestGetArrivals:
         emt_authenticated_client = FakeEMTAuthenticatedClient()
         emt_api_repository = EMTAPIRepository(emt_authenticated_client)  # type: ignore
 
-        with pytest.raises(ArrivalsNotFoundError):
+        with pytest.raises(APIResponseError):
             await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
 
     @pytest.mark.asyncio

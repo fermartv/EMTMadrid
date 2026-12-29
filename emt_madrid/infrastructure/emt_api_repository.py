@@ -6,6 +6,7 @@ from emt_madrid.domain.emt_repository import EMTRepository
 from emt_madrid.domain.exceptions import (
     APIResponseError,
     ArrivalsNotFoundError,
+    EMTError,
     StopNotFoundError,
 )
 from emt_madrid.domain.line import Line
@@ -263,5 +264,7 @@ class EMTAPIRepository(EMTRepository):
 
             return stop
 
+        except EMTError:
+            raise
         except Exception as e:
             raise ArrivalsNotFoundError(stop.stop_id, str(e)) from e
