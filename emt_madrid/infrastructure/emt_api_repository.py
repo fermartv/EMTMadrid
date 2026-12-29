@@ -207,6 +207,12 @@ class EMTAPIRepository(EMTRepository):
             if not response:
                 raise APIResponseError(f"No response from stop: {stop.stop_id}")
 
+            if not isinstance(response, dict):
+                raise APIResponseError(
+                    f"Invalid response from arrivals endpoint for stop {stop.stop_id}: "
+                    "expected a JSON object"
+                )
+
             if response.get("code") == Stops.ARRIVAL["responses"]["api_limit_exceeded"]:
                 raise APILimitExceededError(
                     f"API rate limit exceeded for stop {stop.stop_id}. Code: {response.get('code')}"

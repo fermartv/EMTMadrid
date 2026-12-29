@@ -234,3 +234,16 @@ class TestGetArrivals:
             await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
 
         assert exc_info.value.__cause__ is original_error
+
+    @pytest.mark.asyncio
+    async def test_get_arrivals_invalid_json(self) -> None:
+        emt_authenticated_client = unittest.mock.AsyncMock()
+        emt_authenticated_client.exchange = unittest.mock.AsyncMock(
+            return_value="<html><body>502 Bad Gateway</body></html>"
+        )
+        emt_api_repository = EMTAPIRepository(emt_authenticated_client)
+
+        with pytest.raises(APIResponseError) as exc_info:
+            await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
+
+        assert not isinstance(exc_info.value, ArrivalsNotFoundError)
