@@ -209,14 +209,7 @@ class EMTAPIRepository(EMTRepository):
                 )
 
             response_data = response.get("data", [])
-
-            if not response_data:
-                raise ArrivalsNotFoundError(
-                    stop_id=stop.stop_id,
-                    message=f"No arrival information found for stop {stop.stop_id}",
-                )
-
-            arrivals_data = response_data[0].get("Arrive", [])
+            arrivals_data = response_data[0].get("Arrive", []) if response_data else []
             bus_arrivals = []
             line_arrivals = {}
 

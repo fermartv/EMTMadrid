@@ -4,7 +4,6 @@ import pytest
 
 from emt_madrid.domain.exceptions import (
     APIResponseError,
-    ArrivalsNotFoundError,
     StopNotFoundError,
 )
 from emt_madrid.infrastructure.emt_api_repository import EMTAPIRepository
@@ -186,5 +185,9 @@ class TestGetArrivals:
         )
         emt_api_repository = EMTAPIRepository(emt_authenticated_client)  # type: ignore
 
-        with pytest.raises(ArrivalsNotFoundError):
-            await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
+        stop = await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
+
+        assert stop.bus_arrivals == []
+        for line in stop.stop_lines:
+            assert line.arrival is None
+            assert line.next_arrival is None
