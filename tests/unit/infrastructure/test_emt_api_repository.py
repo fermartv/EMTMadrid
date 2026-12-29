@@ -3,12 +3,14 @@ import unittest.mock
 import pytest
 
 from emt_madrid.domain.exceptions import (
+    APILimitExceededError,
     APIResponseError,
     StopNotFoundError,
 )
 from emt_madrid.infrastructure.emt_api_repository import EMTAPIRepository
 from tests.unit.infrastructure.fixtures.test_get_arrivals_fixture import (
     STOP_GET_ARRIVALS_EMPTY_RESPONSE,
+    STOP_GET_ARRIVALS_LIMIT_EXCEEDED_RESPONSE,
     STOP_GET_ARRIVALS_NO_DATA_RESPONSE,
     STOP_GET_ARRIVALS_NOT_FOUND_RESPONSE,
     STOP_GET_ARRIVALS_OK,
@@ -191,3 +193,13 @@ class TestGetArrivals:
         for line in stop.stop_lines:
             assert line.arrival is None
             assert line.next_arrival is None
+
+    @pytest.mark.asyncio
+    async def test_get_arrivals_limit_exceeded(self) -> None:
+        emt_authenticated_client = FakeEMTAuthenticatedClient(
+            STOP_GET_ARRIVALS_LIMIT_EXCEEDED_RESPONSE
+        )
+        emt_api_repository = EMTAPIRepository(emt_authenticated_client)  # type: ignore
+
+        with pytest.raises(APILimitExceededError):
+            await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)

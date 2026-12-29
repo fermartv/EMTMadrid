@@ -71,5 +71,9 @@ class Stops:
         "method": "POST",
         "headers": {"accessToken": ""},
         "data": {"stopId": "", "Text_EstimationsRequired_YN": "Y"},
-        "responses": {"arrivals_retrieved": "00", "stop_not_found": "80"},
+        "responses": {
+            "arrivals_retrieved": "00",
+            "stop_not_found": "80",
+            "api_limit_exceeded": "98",
+        },
     }

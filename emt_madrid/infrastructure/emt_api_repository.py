@@ -4,6 +4,7 @@ from emt_madrid.domain.bus_arrival import BusArrival
 from emt_madrid.domain.day_type import DayType
 from emt_madrid.domain.emt_repository import EMTRepository
 from emt_madrid.domain.exceptions import (
+    APILimitExceededError,
     APIResponseError,
     ArrivalsNotFoundError,
     EMTError,
@@ -201,6 +202,11 @@ class EMTAPIRepository(EMTRepository):
 
             if not response:
                 raise APIResponseError(f"No response from stop: {stop.stop_id}")
+
+            if response.get("code") == Stops.ARRIVAL["responses"]["api_limit_exceeded"]:
+                raise APILimitExceededError(
+                    f"API rate limit exceeded for stop {stop.stop_id}. Code: {response.get('code')}"
+                )
 
             if response.get("code") == Stops.ARRIVAL["responses"]["stop_not_found"]:
                 raise StopNotFoundError(

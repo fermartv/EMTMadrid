@@ -217,3 +217,9 @@ STOP_GET_ARRIVALS_NO_DATA_RESPONSE = {
     "description": " Data recovered  OK  (lapsed: 1065 millsecs)",
     "datetime": "2023-07-10T19:29:24.959411",
 }
+
+STOP_GET_ARRIVALS_LIMIT_EXCEEDED_RESPONSE = {
+    "code": "98",
+    "description": "Limit use API reached",
+    "data": [],
+}
