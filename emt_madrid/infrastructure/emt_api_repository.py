@@ -1,5 +1,7 @@
 from datetime import time
 
+import aiohttp
+
 from emt_madrid.domain.bus_arrival import BusArrival
 from emt_madrid.domain.day_type import DayType
 from emt_madrid.domain.emt_repository import EMTRepository
@@ -7,6 +9,7 @@ from emt_madrid.domain.exceptions import (
     APILimitExceededError,
     APIResponseError,
     ArrivalsNotFoundError,
+    EMTConnectionError,
     EMTError,
     StopNotFoundError,
 )
@@ -191,6 +194,7 @@ class EMTAPIRepository(EMTRepository):
 
         Raises:
             ArrivalsNotFoundError: If the arrival information cannot be retrieved
+            EMTConnectionError: If the EMT API cannot be reached (network, timeout)
         """
         try:
             endpoint = Stops.ARRIVAL["endpoint"].format(stop_id=stop.stop_id)
@@ -270,5 +274,9 @@ class EMTAPIRepository(EMTRepository):
 
         except EMTError:
             raise
+        except (aiohttp.ClientError, TimeoutError) as e:
+            raise EMTConnectionError(
+                f"Could not reach the EMT API for stop {stop.stop_id}: {e}"
+            ) from e
         except Exception as e:
             raise ArrivalsNotFoundError(stop.stop_id, str(e)) from e

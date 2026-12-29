@@ -1,11 +1,13 @@
 import unittest.mock
 
+import aiohttp
 import pytest
 
 from emt_madrid.domain.exceptions import (
     APILimitExceededError,
     APIResponseError,
     ArrivalsNotFoundError,
+    EMTConnectionError,
     StopNotFoundError,
 )
 from emt_madrid.infrastructure.emt_api_repository import EMTAPIRepository
@@ -218,3 +220,17 @@ class TestGetArrivals:
 
         assert "99" in str(exc_info.value)
         assert not isinstance(exc_info.value, ArrivalsNotFoundError)
+
+    @pytest.mark.asyncio
+    async def test_get_arrivals_connection_error(self) -> None:
+        original_error = aiohttp.ClientError("connection refused")
+        emt_authenticated_client = unittest.mock.AsyncMock()
+        emt_authenticated_client.exchange = unittest.mock.AsyncMock(
+            side_effect=original_error
+        )
+        emt_api_repository = EMTAPIRepository(emt_authenticated_client)
+
+        with pytest.raises(EMTConnectionError) as exc_info:
+            await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
+
+        assert exc_info.value.__cause__ is original_error

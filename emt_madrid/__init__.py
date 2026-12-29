@@ -4,6 +4,7 @@ from .domain.bus_arrival import BusArrival
 from .domain.exceptions import (
     ArrivalsNotFoundError,
     AuthenticationError,
+    EMTConnectionError,
     StopNotFoundError,
 )
 from .domain.line import Line
@@ -15,6 +16,7 @@ __all__ = [
     "AuthenticationError",
     "BusArrival",
     "EMTClient",
+    "EMTConnectionError",
     "Line",
     "Stop",
     "StopNotFoundError",

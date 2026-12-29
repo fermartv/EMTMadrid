@@ -8,6 +8,10 @@ class EMTError(Exception):
         super().__init__(message or "An unknown EMT error occurred")
 
 
+class EMTConnectionError(EMTError):
+    """Raised when the EMT API cannot be reached (network, timeout)."""
+
+
 class AuthenticationError(EMTError):
     """Raised when there is an authentication error with the EMT API."""
 
