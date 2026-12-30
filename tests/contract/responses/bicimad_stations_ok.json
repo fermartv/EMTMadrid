@@ -1,0 +1,35 @@
+{
+  "code": "00",
+  "description": "Data recovered OK",
+  "datetime": "2026-12-30T12:45:00.000000",
+  "data": [
+    {
+      "id": 1409,
+      "number": "5",
+      "name": "5 - Fuencarral",
+      "address": "Calle Fuencarral nº 106",
+      "geometry": {"type": "Point", "coordinates": [-3.7020842, 40.4285212]},
+      "activate": 1,
+      "no_available": 0,
+      "light": 2,
+      "total_bases": 27,
+      "dock_bikes": 12,
+      "free_bases": 14,
+      "reservations_count": 0
+    },
+    {
+      "id": 2,
+      "number": "25A",
+      "name": "25A - Plaza de Celenque A",
+      "address": "Plaza de Celenque nº 1",
+      "geometry": {"type": "Point", "coordinates": [-3.7059, 40.4173]},
+      "activate": 1,
+      "no_available": 1,
+      "light": 3,
+      "total_bases": 24,
+      "dock_bikes": 0,
+      "free_bases": 0,
+      "reservations_count": 0
+    }
+  ]
+}
