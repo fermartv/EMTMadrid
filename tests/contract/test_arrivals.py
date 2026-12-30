@@ -108,6 +108,24 @@ async def test_999999_means_too_far_away(
     assert bus.estimate_arrive_min is None
 
 
+async def test_buses_too_far_away_do_not_count_as_arrivals_of_the_line(
+    api: FakeEMTAPI, account: EMTAccountClient
+) -> None:
+    api.reply(
+        arrives(72),
+        arrives_with(
+            arrival(bus=1, estimateArrive=999999),
+            arrival(bus=2, estimateArrive=300),
+        ),
+    )
+
+    stop = await account.get_arrivals(72, ["27"])
+
+    [line] = stop.stop_lines
+    assert (line.arrival, line.next_arrival) == (5, None)
+    assert len(stop.bus_arrivals) == 2
+
+
 async def test_no_estimations_is_not_an_error(
     api: FakeEMTAPI, account: EMTAccountClient
 ) -> None:

@@ -23,7 +23,9 @@ class Line:
         arrival: Minutes until the next bus.
         next_arrival: Minutes until the bus after that one.
 
-    The schedule fields are None when the API does not provide them.
+    The schedule fields are None when the API does not provide them. The arrivals are
+    None when there is no bus or it is too far away to have an estimate; the buses of
+    the stop tell both cases apart with ``BusArrival.is_beyond_horizon``.
     """
 
     line_number: str
@@ -40,9 +42,9 @@ class Line:
     def with_arrivals(self, bus_arrivals: Iterable[BusArrival]) -> "Line":
         """Return a copy of the line with the minutes until its next two buses."""
         minutes = sorted(
-            bus.estimate_arrive_sec // 60
+            bus.estimate_arrive_min
             for bus in bus_arrivals
-            if bus.line == self.line_number and bus.estimate_arrive_sec is not None
+            if bus.line == self.line_number and bus.estimate_arrive_min is not None
         )
         return replace(
             self,

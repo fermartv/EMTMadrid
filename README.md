@@ -171,7 +171,8 @@ Bus stop information including:
 Line information at a stop: `line_number`, `origin`, `destination`, `start_time`,
 `end_time`, `min_frequency`, `max_frequency`, `day_type`, and the minutes until the next
 two buses, `arrival` and `next_arrival`. The schedule is `None` when the API does not
-provide it.
+provide it. The arrivals are `None` when there is no bus or it is too far away to have an
+estimate: check `is_beyond_horizon` in the `bus_arrivals` of the stop to tell them apart.
 
 #### NearbyStop
 Stop found around a point: `stop`, whose lines have no schedule, and its `distance` in
