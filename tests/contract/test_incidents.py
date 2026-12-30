@@ -112,3 +112,25 @@ async def test_unreadable_dates(api: FakeEMTAPI, account: EMTAccountClient) -> N
 
     assert incident.start is None
     assert incident.end is None
+
+
+@pytest.mark.parametrize(
+    ("effect", "expected"),
+    [
+        ("09 - Parada trasladada", "Parada trasladada"),
+        ("05.01 - Desvío programado (L-V)", "Desvío programado (L-V)"),
+        ("Desvío - Sol", "Desvío - Sol"),
+        ("Otros efectos", "Otros efectos"),
+        ("", None),
+    ],
+)
+async def test_effect_without_its_code(
+    account: EMTAccountClient, api: FakeEMTAPI, effect: str, expected: str | None
+) -> None:
+    """Some codes have a subcode, and a text with a dash is not a code."""
+    response = load("incidents_ok")
+    response["data"][0]["item"][0]["GoogleTransitEffect"] = effect
+    api.reply(INCIDENTS, response)
+
+    [incident] = await account.get_incidents()
+    assert incident.effect == expected

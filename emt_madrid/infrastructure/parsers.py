@@ -4,6 +4,7 @@ A defective item never discards the rest: it is skipped with a warning.
 """
 
 import logging
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -26,6 +27,8 @@ from emt_madrid.infrastructure.parsing import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+_CODE = re.compile(r"^\s*\d+(\.\d+)*\s+-\s+")
 
 _DAY_TYPES = {
     "LA": DayType.WORKING_DAY,
@@ -167,10 +170,11 @@ def parse_arrivals(response: dict[str, Any]) -> list[BusArrival]:
 
 
 def _without_code(value: Any) -> str | None:
-    """Return "Parada suprimida" from "08 - Parada suprimida"."""
-    text = to_text(value)
-    code, separator, label = text.partition(" - ")
-    return (label if separator and code.strip().isdigit() else text).strip() or None
+    """Return "Parada suprimida" from "08 - Parada suprimida".
+
+    The code can have a subcode: "05.01 - Desvío programado (L-V)".
+    """
+    return _CODE.sub("", to_text(value)).strip() or None
 
 
 def _parse_incident(data: dict[str, Any]) -> Incident | None:
