@@ -4,7 +4,7 @@ import os
 import aiohttp
 from dotenv import load_dotenv
 
-from emt_madrid.main import EMTClient
+from emt_madrid import EMTAccountClient
 
 # Load environment variables from .env file
 load_dotenv()
@@ -24,17 +24,13 @@ if __name__ == "__main__":
                 "EMT_API_EMAIL and EMT_API_PASSWORD environment variables must be set"
             )
 
-        # Create a session and pass it to the EMTClient
+        # One client serves every stop with a single login
         async with aiohttp.ClientSession() as session:
-            emt_client = EMTClient(
-                email=email,
-                password=password,
-                stop_id=STOP,
-                lines=LINES,
-                session=session,
-            )
+            account = EMTAccountClient(email, password, session)
 
-            stop = await emt_client.get_arrivals()
-            print(stop)
+            print(await account.get_arrivals(STOP, LINES))
+
+            for incident in await account.get_incidents(LINES):
+                print(incident.title)
 
     asyncio.run(main())

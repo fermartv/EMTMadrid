@@ -11,6 +11,11 @@ A modern, asynchronous Python wrapper for the Madrid EMT (Empresa Municipal de T
 
 - Real-time bus arrival information
 - Stop information and details
+- Any number of stops with a single login
+- Search for the stops around a point
+- Service alerts of the bus network
+- BiciMAD stations with their bikes and free docks
+- A single family of exceptions, with no need to handle `aiohttp` errors
 - Simple and intuitive interface
 - Asynchronous API client using `aiohttp`
 - Type hints for better development experience
@@ -65,37 +70,26 @@ To use the EMT MobilityLabs API, you need to register on their [official website
 
 ```python
 import asyncio
+
 from aiohttp import ClientSession
-from emt_madrid import EMTClient
+from emt_madrid import EMTAccountClient
 
 
 async def main():
-    # Replace these with your actual credentials
-    EMAIL = "your-email@example.com"
-    PASSWORD = "your-password"
-    STOP_ID = "72"  # Example stop ID
-
     async with ClientSession() as session:
-        # Create EMT client
-        emt_client = EMTClient(
-            email=EMAIL,
-            password=PASSWORD,
-            stop_id=STOP_ID,
-            session=session,
-        )
+        account = EMTAccountClient("your-email@example.com", "your-password", session)
 
-        # Fetch stop information and arrivals
-        arrivals = await emt_client.get_arrivals()
-
-        # Get and display the data
-        print("Stop Information:", arrivals)
+        stop = await account.get_arrivals(72)
+        print(stop.stop_name)
+        for line in stop.stop_lines:
+            print(line.line_number, line.destination, line.arrival, line.next_arrival)
 
 
 if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-More examples can be found in the [example](example) directory. Run them with:
+More examples can be found in the [example](example) directory. Run the basic one with:
 
 ```bash
 make run-example
@@ -103,19 +97,61 @@ make run-example
 
 ### Available Methods
 
+#### EMTAccountClient
+
+One instance serves everything an account gives access to. It logs in when needed and
+every method returns new objects.
+
+| Method | Returns |
+|---|---|
+| `validate_credentials()` | Nothing; raises `InvalidCredentialsError` if they are wrong |
+| `get_stop(stop_id, lines=None, *, refresh=False)` | `Stop` without arrivals. Requested once a day unless `refresh` is set |
+| `get_arrivals(stop_id, lines=None)` | `Stop` with its upcoming buses |
+| `get_stops_near(*, latitude, longitude, radius=300)` | List of `NearbyStop` within that many meters, the closest first |
+| `get_incidents(lines=None, status=IncidentStatus.ACTIVE)` | List of `Incident`. Use `status=None` for all of them |
+| `get_bike_stations()` | List of `BikeStation` |
+| `get_bike_station(number)` | `BikeStation` with that public number, such as `5` or `"25A"` |
+
 #### EMTClient
-- `get_arrivals()`: Fetches and updates stop information including **bus arrivals with coordinates**
-- `get_stop_info()`: Returns the stop information
+
+The original interface, for a single stop: `EMTClient(email, password, stop_id, session,
+lines=None)`. It still works in the same way.
+
+- `get_arrivals()`: Returns the stop with its upcoming buses
+- `get_stop_info()`: Returns the stop information, always asking the API
+
+### Errors
+
+Every exception inherits from `EMTError` and can be imported from `emt_madrid`.
+
+| Exception | When | Retry? |
+|---|---|---|
+| `EMTConnectionError` | No connection, timeout (10 seconds) or HTTP 5xx | Yes, later |
+| `APILimitExceededError` | Too many requests | Yes, much later |
+| `InvalidCredentialsError` | Wrong email or password | No |
+| `AuthenticationError` | The API rejects a token it has just issued. Base class of the previous one | Yes, later |
+| `StopNotFoundError` | The stop does not exist | No |
+| `LinesNotFoundError` | Some requested lines do not serve the stop; see its `lines` attribute | No |
+| `BikeStationNotFoundError` | No BiciMAD station has that number | No |
+| `APIResponseError` | Any other unexpected response. Base class of the previous ones, except the connection and authentication errors | Depends |
+
+A stop without upcoming buses is not an error: `bus_arrivals` is empty and the `arrival`
+of its lines is `None`.
 
 ### Data Models
+
+The models are read-only: assigning a value to a field raises `FrozenInstanceError`. Use
+`dataclasses.replace()` to get a modified copy.
 
 #### BusArrival
 Real-time bus arrival information including:
 - `line`: Bus line number
 - `bus_id`: Unique bus identifier
 - `destination`: Bus destination
-- `coordinates`: Bus GPS coordinates `[longitude, latitude]`
-- `estimate_arrive_sec`: Estimated arrival time in seconds
+- `coordinates`: Bus GPS coordinates `[longitude, latitude]`, or `[]` if unknown
+- `estimate_arrive_sec`: Estimated arrival time in seconds. `999999` means that the bus is too far away
+- `estimate_arrive_min`: The same in minutes, or `None` if the bus is too far away
+- `is_beyond_horizon`: Whether the bus is more than 45 minutes away (90 for night lines)
 - `distance_bus`: Distance to stop in meters
 - `is_head`: Whether this is the head bus
 - `deviation`: Route deviation in seconds
@@ -129,6 +165,30 @@ Bus stop information including:
 - `stop_coordinates`: Stop GPS coordinates `[longitude, latitude]`
 - `stop_lines`: List of `Line` objects serving this stop
 - `bus_arrivals`: List of `BusArrival` objects with real-time arrival data and coordinates
+
+#### Line
+Line information at a stop: `line_number`, `origin`, `destination`, `start_time`,
+`end_time`, `min_frequency`, `max_frequency`, `day_type`, and the minutes until the next
+two buses, `arrival` and `next_arrival`. The schedule is `None` when the API does not
+provide it.
+
+#### NearbyStop
+Stop found around a point: `stop`, whose lines have no schedule, and its `distance` in
+meters.
+
+#### Incident
+Service alert: `incident_id`, `title`, `description` (without HTML), `lines`, `start`,
+`end`, `cause`, `effect` and `url`.
+
+#### BikeStation
+BiciMAD station: `station_id`, `number`, `name`, `address`, `coordinates`, `bikes`,
+`free_bases`, `total_bases` and `is_available`.
+
+### How the API behaves
+
+The official documentation has gaps and mistakes. The
+[contract tests](tests/contract/README.md) describe, one by one, the facts found out by
+trying the API, and what this library does with them.
 
 ## Development
 
