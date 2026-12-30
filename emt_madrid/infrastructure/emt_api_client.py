@@ -1,13 +1,18 @@
-from datetime import datetime, timedelta
+import asyncio
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from emt_madrid.domain.exceptions import (
     APILimitExceededError,
+    APIResponseError,
     AuthenticationError,
     InvalidCredentialsError,
+    InvalidTokenError,
 )
+from emt_madrid.infrastructure.api_response import describe_response, is_token_rejected
 from emt_madrid.infrastructure.emt_api_endpoints import Auth
 from emt_madrid.infrastructure.http_client import HTTPClient
+from emt_madrid.infrastructure.parsing import first_dict, to_int, to_text
 
 
 class Credentials:
@@ -21,7 +26,7 @@ class Credentials:
         password: User's password for authentication
 
     Raises:
-        InvalidCredentialsError: If either email or password is None
+        InvalidCredentialsError: If either email or password is empty
     """
 
     def __init__(self, email: str, password: str) -> None:
@@ -53,15 +58,15 @@ class Token:
     @property
     def is_expired(self) -> bool:
         """Check if the token has expired."""
-        return self.expires_at is not None and self.expires_at < datetime.now()
+        return self.expires_at is not None and self.expires_at < datetime.now(UTC)
 
 
 class EMTAuthenticatedClient:
     """Client for making authenticated requests to the EMT API.
 
     This client handles authentication and token management, automatically
-    refreshing tokens when they expire. It wraps an HTTP client to add
-    authentication headers to all requests.
+    refreshing tokens when they expire or when the API rejects them. Simultaneous
+    requests share a single login.
 
     Args:
         http_client: An instance of HTTPClient for making HTTP requests
@@ -73,22 +78,38 @@ class EMTAuthenticatedClient:
         self._http_client: HTTPClient = http_client
         self._credentials: Credentials = credentials
         self._token: Token = Token()
+        self._login_task: asyncio.Task[None] | None = None
 
-    async def _authenticate(self) -> None:
-        """Authenticate with the EMT API using stored credentials.
-
-        This method updates the authentication token by making a login request
-        to the EMT API using the provided credentials.
+    async def login(self) -> None:
+        """Log in, or wait for the login in progress if there is one.
 
         Raises:
-            AuthenticationError: If authentication fails due to invalid credentials
-            Exception: For any other authentication failures
+            InvalidCredentialsError: If the email or the password are wrong
+            APILimitExceededError: If the API limit is exceeded
+            APIResponseError: If the response is not the expected one
+            EMTConnectionError: If the API cannot be reached
         """
+        if self._login_task is None:
+            self._login_task = asyncio.create_task(self._authenticate())
+            self._login_task.add_done_callback(self._forget_login)
+        # Without the shield, cancelling one request would cancel the login that
+        # the others are waiting for.
+        await asyncio.shield(self._login_task)
+
+    def _forget_login(self, task: asyncio.Task[None]) -> None:
+        self._login_task = None
+        if not task.cancelled():
+            # Mark the error as retrieved in case every waiter was cancelled.
+            task.exception()
+
+    async def _authenticate(self) -> None:
+        """Request an access token with the stored credentials."""
         headers = {
             **Auth.LOGIN["headers"],
             "email": self._credentials.email,
             "password": self._credentials.password,
         }
+        responses = Auth.LOGIN["responses"]
 
         try:
             response = await self._http_client.exchange(
@@ -96,34 +117,37 @@ class EMTAuthenticatedClient:
                 endpoint=Auth.LOGIN["endpoint"],
                 headers=headers,
             )
-            response_data = response
+        except InvalidTokenError as e:
+            raise AuthenticationError("The EMT API rejected the login") from e
 
-            if response_data["code"] == Auth.LOGIN["responses"]["invalid_password"]:
-                raise AuthenticationError("Invalid password")
-            if response_data["code"] == Auth.LOGIN["responses"]["user_does_not_exist"]:
-                raise AuthenticationError("User does not exist")
-            if response_data["code"] == Auth.LOGIN["responses"]["api_limit_exceeded"]:
-                raise APILimitExceededError("API limit exceeded")
-            if response_data["code"] in (
-                Auth.LOGIN["responses"]["token_extended"],
-                Auth.LOGIN["responses"]["token_registered"],
-            ):
-                login_data = response_data["data"][0]
-                self._token.token = login_data["accessToken"]
-                if "tokenDteExpiration" in login_data:
-                    # Token extended from cache: absolute expiration date.
-                    token_expiration_date = login_data["tokenDteExpiration"]["$date"]
-                    self._token.expires_at = datetime.fromtimestamp(
-                        token_expiration_date / 1000
-                    )
-                else:
-                    # Freshly registered token: only its lifetime in seconds.
-                    self._token.expires_at = datetime.now() + timedelta(
-                        seconds=login_data["tokenSecExpiration"]
-                    )
+        code = response.get("code")
+        details = describe_response(response)
+        if code in (responses["invalid_password"], responses["user_does_not_exist"]):
+            raise InvalidCredentialsError(f"Invalid email or password. {details}")
+        if code == responses["api_limit_exceeded"]:
+            raise APILimitExceededError(f"API rate limit exceeded at login. {details}")
+        if code not in (responses["token_extended"], responses["token_registered"]):
+            raise APIResponseError(f"Unexpected response from login. {details}")
 
-        except Exception as e:
-            raise AuthenticationError(f"Authentication failed: {e!s}") from e
+        login_data = first_dict(response.get("data"))
+        token = to_text(login_data.get("accessToken"))
+        if not token:
+            raise APIResponseError(f"Login did not return an access token. {details}")
+
+        self._token.token = token
+        self._token.expires_at = _get_expiration(login_data)
+
+    async def _get_token(self) -> str:
+        if self._token.token is None or self._token.is_expired:
+            await self.login()
+        if self._token.token is None:
+            raise AuthenticationError("Authentication did not return an access token")
+        return self._token.token
+
+    def _discard_token(self, token: str) -> None:
+        """Forget a rejected token, unless another request already renewed it."""
+        if self._token.token == token:
+            self._token.token = None
 
     async def exchange(
         self,
@@ -135,9 +159,8 @@ class EMTAuthenticatedClient:
     ) -> dict[str, Any]:
         """Make an authenticated HTTP request to the EMT API.
 
-        This method automatically handles authentication token management,
-        including refreshing the token if it has expired, before making
-        the actual request.
+        If the API rejects the token before its expiration date, the client logs in
+        again and repeats the request once.
 
         Args:
             method: HTTP method (e.g., 'GET', 'POST', 'PUT', 'DELETE')
@@ -150,16 +173,55 @@ class EMTAuthenticatedClient:
             dict: The parsed JSON response from the API
 
         Raises:
-            aiohttp.ClientResponseError: If the HTTP request fails
-            ValueError: If authentication is required but not available
-            Exception: For other unexpected errors during the request
+            InvalidCredentialsError: If the email or the password are wrong
+            AuthenticationError: If the API also rejects a new token
+            APILimitExceededError: If the API limit is exceeded
+            APIResponseError: If the response is not the expected one
+            EMTConnectionError: If the API cannot be reached
         """
-        if self._token.is_expired or self._token.token is None:
-            await self._authenticate()
+        token = await self._get_token()
+        try:
+            return await self._send(method, endpoint, params, data, headers, token)
+        except InvalidTokenError:
+            self._discard_token(token)
 
-        token = self._token.token
-        if token is None:
-            raise AuthenticationError("Authentication did not return an access token")
+        token = await self._get_token()
+        try:
+            return await self._send(method, endpoint, params, data, headers, token)
+        except InvalidTokenError:
+            self._discard_token(token)
+            raise
 
-        headers = {"accessToken": token}
-        return await self._http_client.exchange(method, endpoint, params, data, headers)
+    async def _send(
+        self,
+        method: str,
+        endpoint: str,
+        params: dict[str, Any] | None,
+        data: dict[str, Any] | str | None,
+        headers: dict[str, str] | None,
+        token: str,
+    ) -> dict[str, Any]:
+        response = await self._http_client.exchange(
+            method, endpoint, params, data, {**(headers or {}), "accessToken": token}
+        )
+        if is_token_rejected(response):
+            raise InvalidTokenError(
+                f"The EMT API rejected the access token. {describe_response(response)}"
+            )
+        return response
+
+
+def _get_expiration(login_data: dict[str, Any]) -> datetime | None:
+    """Return when the token expires, or None if the API does not say it.
+
+    A token recovered from the cache of the API has an absolute date, while a new
+    one only has its lifetime in seconds.
+    """
+    absolute = login_data.get("tokenDteExpiration")
+    milliseconds = to_int(absolute.get("$date")) if isinstance(absolute, dict) else None
+    if milliseconds is not None:
+        return datetime.fromtimestamp(milliseconds / 1000, UTC)
+    seconds = to_int(login_data.get("tokenSecExpiration"))
+    if seconds is not None:
+        return datetime.now(UTC) + timedelta(seconds=seconds)
+    return None

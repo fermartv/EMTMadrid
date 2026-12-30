@@ -1,12 +1,15 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from emt_madrid.domain.exceptions import AuthenticationError
+from emt_madrid.domain.exceptions import (
+    APILimitExceededError,
+    InvalidCredentialsError,
+)
 from emt_madrid.infrastructure.emt_api_client import EMTAuthenticatedClient, HTTPClient
 from tests.unit.infrastructure.fixtures.test_autenticate_fixture import (
     API_LIMIT_EXCEEDED_RESPONSE,
@@ -49,7 +52,8 @@ class TestEMTAuthenticatedClient:
         )
         assert emt_authenticated_client._token.expires_at == datetime.fromtimestamp(
             LOGIN_EXTENDED_TOKEN_RESPONSE["data"][0]["tokenDteExpiration"]["$date"]
-            / 1000
+            / 1000,
+            UTC,
         )
 
     @pytest.mark.asyncio
@@ -69,20 +73,20 @@ class TestEMTAuthenticatedClient:
 
     @pytest.mark.asyncio
     async def test_authenticate_user_not_found(self):
-        """Test authentication with non-existent user raises AuthenticationError."""
+        """Test authentication with non-existent user raises InvalidCredentialsError."""
         http_client = FakeHTTPClient(USER_NOT_FOUND_RESPONSE)
         emt_authenticated_client = EMTAuthenticatedClient(http_client, CREDENTIALS)
 
-        with pytest.raises(AuthenticationError):
+        with pytest.raises(InvalidCredentialsError):
             await emt_authenticated_client._authenticate()
 
     @pytest.mark.asyncio
     async def test_authenticate_invalid_password(self):
-        """Test authentication with invalid password raises AuthenticationError."""
+        """Test authentication with invalid password raises InvalidCredentialsError."""
         http_client = FakeHTTPClient(INVALID_PASSWORD_RESPONSE)
         emt_authenticated_client = EMTAuthenticatedClient(http_client, CREDENTIALS)
 
-        with pytest.raises(AuthenticationError):
+        with pytest.raises(InvalidCredentialsError):
             await emt_authenticated_client._authenticate()
 
     @pytest.mark.asyncio
@@ -91,7 +95,7 @@ class TestEMTAuthenticatedClient:
         http_client = FakeHTTPClient(API_LIMIT_EXCEEDED_RESPONSE)
         emt_authenticated_client = EMTAuthenticatedClient(http_client, CREDENTIALS)
 
-        with pytest.raises(AuthenticationError):
+        with pytest.raises(APILimitExceededError):
             await emt_authenticated_client._authenticate()
 
     @pytest.mark.asyncio

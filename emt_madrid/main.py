@@ -1,18 +1,16 @@
 import aiohttp
 
+from emt_madrid.account import EMTAccountClient
 from emt_madrid.domain.emt_repository import EMTRepository
 from emt_madrid.domain.stop import Stop
-from emt_madrid.infrastructure.emt_api_client import Credentials, EMTAuthenticatedClient
-from emt_madrid.infrastructure.emt_api_config import EMTAPIConfig
-from emt_madrid.infrastructure.emt_api_repository import EMTAPIRepository
-from emt_madrid.infrastructure.http_client import HTTPClient
-from emt_madrid.use_cases.get_arrivals import GetArrivals
-from emt_madrid.use_cases.get_stop_info import GetStopInfo
 
 
 class EMTClient:
     """
-    EMT client to retrieve bus stop information and arrival times.
+    EMT client to retrieve the information and arrival times of one bus stop.
+
+    To follow several stops, use a single EMTAccountClient: they will share the
+    login.
 
     Args:
         email: EMT API account email
@@ -20,10 +18,11 @@ class EMTClient:
         stop_id: ID of the bus stop to monitor
         session: aiohttp.ClientSession to use for HTTP requests
         lines: Optional list of bus lines to filter
+        repository: Optional data source to use instead of the EMT API
 
     Methods:
-        initialize: Initialize the client
-        get_arrivals: Get information about arrivals at a specific stop
+        get_stop_info: Get information about the stop
+        get_arrivals: Get information about arrivals at the stop
     """
 
     def __init__(
@@ -33,51 +32,40 @@ class EMTClient:
         stop_id: int,
         session: aiohttp.ClientSession,
         lines: list[str] | None = None,
+        *,
+        repository: EMTRepository | None = None,
     ) -> None:
         """Initialize EMT client."""
         self._stop_id: int = stop_id
         self._lines: list[str] | None = lines
-        self._email: str = email
-        self._password: str = password
-        self._session: aiohttp.ClientSession = session
-        self._stop: Stop | None = None
-        http_client = HTTPClient(config=EMTAPIConfig(), session=self._session)
-        credentials = Credentials(email=self._email, password=self._password)
-        emt_authenticated_client = EMTAuthenticatedClient(
-            http_client=http_client, credentials=credentials
-        )
-        self._repository: EMTRepository = EMTAPIRepository(
-            emt_authenticated_client=emt_authenticated_client
+        self._account = EMTAccountClient(
+            email, password, session, repository=repository
         )
 
     async def get_stop_info(self) -> Stop:
         """
-        Get information about a bus stop.
+        Get information about a bus stop. It always asks the API.
 
         Returns:
             A Stop object containing the stop information
 
         Raises:
-            ValueError: If the stop information cannot be retrieved
+            StopNotFoundError: If the stop does not exist
+            LinesNotFoundError: If any of the lines does not serve the stop
+            EMTError: Base class of any other error, see the README
         """
-        get_stop_info = GetStopInfo(self._repository, self._stop_id, self._lines)
-        self._stop = await get_stop_info.execute()
-        return self._stop
+        return await self._account.get_stop(self._stop_id, self._lines, refresh=True)
 
     async def get_arrivals(self) -> Stop:
         """
         Get information about arrivals at a specific stop.
 
         Returns:
-            The same Stop object with updated arrival information for each line
+            A new Stop object with arrival information for each line
 
         Raises:
-            ValueError: If the arrival information cannot be retrieved
+            StopNotFoundError: If the stop does not exist
+            LinesNotFoundError: If any of the lines does not serve the stop
+            EMTError: Base class of any other error, see the README
         """
-        stop = self._stop
-        if stop is None:
-            stop = await self.get_stop_info()
-
-        get_arrivals = GetArrivals(self._repository, stop)
-        self._stop = await get_arrivals.execute()
-        return self._stop
+        return await self._account.get_arrivals(self._stop_id, self._lines)

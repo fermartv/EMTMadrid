@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "emt_madrid"
-version = "1.1.2"
+version = "2.0.0"
 description = "Python wrapper for the Madrid EMT (Empresa Municipal de Transportes) API"
 readme = "README.md"
 requires-python = ">=3.13.2"
@@ -15,6 +15,7 @@ classifiers = [
 ]
 dependencies = [
     "aiohttp>=3.10.11",
+    "tzdata>=2025.2; sys_platform == 'win32'",
 ]
 
 [project.urls]
@@ -33,4 +34,5 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
+asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

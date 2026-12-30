@@ -1,10 +1,12 @@
-from dataclasses import dataclass, field
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
 
 from emt_madrid.domain.bus_arrival import BusArrival
+from emt_madrid.domain.exceptions import LinesNotFoundError
 from emt_madrid.domain.line import Line
 
 
-@dataclass
+@dataclass(frozen=True)
 class Stop:
     """Bus stop information with real-time arrivals.
 
@@ -24,6 +26,32 @@ class Stop:
     stop_coordinates: list[float]
     stop_lines: list[Line]
     bus_arrivals: list[BusArrival] = field(default_factory=list)
+
+    def select_lines(self, line_numbers: Iterable[str]) -> "Stop":
+        """Return a copy of the stop with only the given lines.
+
+        Raises:
+            LinesNotFoundError: If any of the lines does not serve this stop
+        """
+        requested = {str(number) for number in line_numbers}
+        missing = requested - {line.line_number for line in self.stop_lines}
+        if missing:
+            raise LinesNotFoundError(missing)
+        return replace(
+            self,
+            stop_lines=[
+                line for line in self.stop_lines if line.line_number in requested
+            ],
+        )
+
+    def with_arrivals(self, bus_arrivals: Iterable[BusArrival]) -> "Stop":
+        """Return a copy of the stop and its lines with the given arrivals."""
+        arrivals = list(bus_arrivals)
+        return replace(
+            self,
+            stop_lines=[line.with_arrivals(arrivals) for line in self.stop_lines],
+            bus_arrivals=arrivals,
+        )
 
     def __str__(self) -> str:
         """Return a string representation of the stop."""

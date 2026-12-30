@@ -1,13 +1,13 @@
 """Unit tests for the main module."""
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from aiohttp import ClientSession
 
+from emt_madrid import LinesNotFoundError
+from emt_madrid.domain.emt_repository import EMTRepository
 from emt_madrid.main import EMTClient
-from emt_madrid.use_cases.get_arrivals import GetArrivals
-from emt_madrid.use_cases.get_stop_info import GetStopInfo
 from tests.unit.test_data import TestData
 
 
@@ -15,63 +15,72 @@ class TestEMTClient:
     """Test cases for the EMTClient class."""
 
     @pytest.fixture
-    def mock_session(self):
-        """Create a mock aiohttp ClientSession."""
-        return MagicMock(spec=ClientSession)
+    def repository(self) -> AsyncMock:
+        """Create a data source with a stop served by three lines."""
+        repository = AsyncMock(spec=EMTRepository)
+        repository.get_stop_info.return_value = TestData.a_stop(
+            line_numbers=["1", "2", "3"]
+        )
+        repository.get_arrivals.side_effect = lambda stop: stop.with_arrivals(
+            [TestData.a_bus_arrival(line="1", estimate_arrive_sec=120)]
+        )
+        return repository
 
     @pytest.fixture
-    def emt_client(self, mock_session):
+    def emt_client(self, repository: AsyncMock) -> EMTClient:
         """Create an EMTClient instance for testing."""
         return EMTClient(
             email="test@example.com",
             password="testpass",
             stop_id=123,
-            session=mock_session,
+            session=MagicMock(spec=ClientSession),
             lines=["1", "2"],
+            repository=repository,
         )
 
-    @pytest.mark.asyncio
-    async def test_get_stop_info(self, emt_client):
-        """Test getting stop information."""
-        mock_use_case = AsyncMock(spec=GetStopInfo)
-        mock_use_case.execute.return_value = TestData().a_stop()
+    async def test_get_stop_info_returns_the_requested_lines(self, emt_client) -> None:
+        """get_stop_info returns the stop provided by the repository."""
+        stop = await emt_client.get_stop_info()
 
-        with patch(
-            "emt_madrid.main.GetStopInfo", return_value=mock_use_case
-        ) as mock_constructor:
-            result = await emt_client.get_stop_info()
+        assert stop == TestData.a_stop(line_numbers=["1", "2"])
 
-            mock_constructor.assert_called_once_with(
-                emt_client._repository, emt_client._stop_id, emt_client._lines
-            )
-            mock_use_case.execute.assert_awaited_once()
-            assert emt_client._stop == TestData().a_stop()
-            assert result == TestData().a_stop()
+    async def test_get_stop_info_always_asks_the_repository(
+        self, emt_client, repository
+    ) -> None:
+        """get_stop_info is the way to refresh the information of the stop."""
+        await emt_client.get_stop_info()
+        await emt_client.get_stop_info()
 
-    @pytest.mark.asyncio
-    async def test_get_arrivals_without_previous_stop(self, emt_client):
-        """Test getting arrivals when no stop info has been fetched yet."""
-        emt_client.get_stop_info = AsyncMock(return_value=TestData().a_stop())
+        assert repository.get_stop_info.await_count == 2
 
-        mock_use_case = AsyncMock(spec=GetArrivals)
-        mock_use_case.execute.return_value = TestData().a_stop()
+    async def test_get_arrivals_does_not_need_a_previous_call(self, emt_client) -> None:
+        """get_arrivals loads the stop info first when no stop is loaded yet."""
+        stop = await emt_client.get_arrivals()
 
-        with patch("emt_madrid.main.GetArrivals", return_value=mock_use_case):
-            result = await emt_client.get_arrivals()
+        assert [line.arrival for line in stop.stop_lines] == [2, None]
 
-            emt_client.get_stop_info.assert_awaited_once()
-            assert result == TestData().a_stop()
+    async def test_get_arrivals_reuses_loaded_stop(
+        self, emt_client, repository
+    ) -> None:
+        """get_arrivals reuses the loaded stop without fetching it again."""
+        await emt_client.get_stop_info()
+        await emt_client.get_arrivals()
+        await emt_client.get_arrivals()
 
-    @pytest.mark.asyncio
-    async def test_get_arrivals_with_existing_stop(self, emt_client):
-        """Test getting arrivals when stop info is already available."""
-        emt_client._stop = TestData().a_stop()
+        repository.get_stop_info.assert_awaited_once_with(123)
 
-        mock_use_case = AsyncMock(spec=GetArrivals)
-        mock_use_case.execute.return_value = TestData().a_stop()
+    async def test_unknown_line(self, repository) -> None:
+        """The error names the lines that do not serve the stop."""
+        client = EMTClient(
+            "test@example.com",
+            "testpass",
+            123,
+            MagicMock(spec=ClientSession),
+            ["1", "9"],
+            repository=repository,
+        )
 
-        with patch("emt_madrid.main.GetArrivals", return_value=mock_use_case):
-            result = await emt_client.get_arrivals()
+        with pytest.raises(LinesNotFoundError) as error:
+            await client.get_arrivals()
 
-            assert not hasattr(emt_client.get_stop_info, "assert_awaited")
-            assert result == TestData().a_stop()
+        assert error.value.lines == ["9"]

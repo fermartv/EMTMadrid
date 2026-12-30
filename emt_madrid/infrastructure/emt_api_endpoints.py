@@ -62,6 +62,24 @@ class Stops:
             "stop_data_retrieved": "00",
             "stop_not_found": "01",
             "invalid_token": "80",
+            "api_limit_exceeded": "98",
+        },
+    }
+
+    ARROUNDXY: ClassVar[EndpointWithoutData] = {
+        "description": "Get the stops around a point, the closest first.",
+        "endpoint": (
+            "v2/transport/busemtmad/stops/arroundxy/"
+            "{longitude:.6f}/{latitude:.6f}/{radius:.0f}/"
+        ),
+        "method": "GET",
+        "headers": {"accessToken": ""},
+        "data": None,
+        "responses": {
+            "stops_retrieved": "00",
+            "no_stops_nearby": "01",
+            "invalid_token": "80",
+            "api_limit_exceeded": "98",
         },
     }
 
@@ -75,6 +93,39 @@ class Stops:
             "arrivals_retrieved": "00",
             "no_estimations": "01",
             "stop_not_found": "80",
+            "api_limit_exceeded": "98",
+        },
+    }
+
+
+class Lines:
+    INCIDENTS: ClassVar[EndpointWithoutData] = {
+        "description": (
+            "Get the service alerts of every line. Asking for a single line is "
+            "unreliable: it mixes and misses alerts. 'all' must be in lower case."
+        ),
+        "endpoint": "v1/transport/busemtmad/lines/incidents/all/",
+        "method": "GET",
+        "headers": {"accessToken": ""},
+        "data": None,
+        "responses": {
+            "incidents_retrieved": "00",
+            "invalid_token": "80",
+            "api_limit_exceeded": "98",
+        },
+    }
+
+
+class BiciMAD:
+    STATIONS: ClassVar[EndpointWithoutData] = {
+        "description": "Get every BiciMAD station with its occupancy.",
+        "endpoint": "v1/transport/bicimad/stations/",
+        "method": "GET",
+        "headers": {"accessToken": ""},
+        "data": None,
+        "responses": {
+            "stations_retrieved": "00",
+            "invalid_token": "80",
             "api_limit_exceeded": "98",
         },
     }

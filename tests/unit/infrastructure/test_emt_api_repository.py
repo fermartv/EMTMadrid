@@ -2,13 +2,11 @@ import copy
 import logging
 import unittest.mock
 
-import aiohttp
 import pytest
 
 from emt_madrid.domain.exceptions import (
     APILimitExceededError,
     APIResponseError,
-    ArrivalsNotFoundError,
     EMTConnectionError,
     StopNotFoundError,
 )
@@ -222,11 +220,11 @@ class TestGetArrivals:
             await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
 
         assert "99" in str(exc_info.value)
-        assert not isinstance(exc_info.value, ArrivalsNotFoundError)
+        assert type(exc_info.value) is APIResponseError
 
     @pytest.mark.asyncio
     async def test_get_arrivals_connection_error(self) -> None:
-        original_error = aiohttp.ClientError("connection refused")
+        original_error = EMTConnectionError("connection refused")
         emt_authenticated_client = unittest.mock.AsyncMock()
         emt_authenticated_client.exchange = unittest.mock.AsyncMock(
             side_effect=original_error
@@ -236,7 +234,7 @@ class TestGetArrivals:
         with pytest.raises(EMTConnectionError) as exc_info:
             await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
 
-        assert exc_info.value.__cause__ is original_error
+        assert exc_info.value is original_error
 
     @pytest.mark.asyncio
     async def test_get_arrivals_invalid_json(self) -> None:
@@ -249,7 +247,7 @@ class TestGetArrivals:
         with pytest.raises(APIResponseError) as exc_info:
             await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
 
-        assert not isinstance(exc_info.value, ArrivalsNotFoundError)
+        assert type(exc_info.value) is APIResponseError
 
     @pytest.mark.asyncio
     async def test_get_arrivals_no_estimations_clears_previous_arrivals(
@@ -311,7 +309,7 @@ class TestErrorDescription:
 
     @pytest.mark.asyncio
     async def test_token_is_redacted(self) -> None:
-        token = "3bd5855a-ed3d-41d5-8b4b-182726f86031"
+        token = "12345678-abcd-1234-abcd-1234567890ab"
         response = {"code": "99", "description": f"Error with token: {token}"}
         emt_api_repository = EMTAPIRepository(
             FakeEMTAuthenticatedClient(response)  # type: ignore
