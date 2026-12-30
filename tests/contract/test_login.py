@@ -168,6 +168,27 @@ async def test_token_rejected_before_its_expiration_is_renewed_once(
     ]
 
 
+@pytest.mark.parametrize(
+    "expiration",
+    [
+        {"tokenDteExpiration": {"$date": 10**18}},
+        {"tokenDteExpiration": {"$date": 10**400}},
+        {"tokenSecExpiration": 10**15},
+    ],
+    ids=["date", "huge-date", "seconds"],
+)
+async def test_impossible_expiration_is_ignored(
+    api: FakeEMTAPI, account: EMTAccountClient, expiration: dict
+) -> None:
+    """The token is used until the API rejects it."""
+    api.reply(LOGIN, {"code": "00", "data": [{"accessToken": "token-1", **expiration}]})
+    api.reply(BICIMAD_STATIONS, load("bicimad_stations_ok"))
+
+    assert await account.get_bike_stations()
+    assert await account.get_bike_stations()
+    assert len(api.requests[LOGIN]) == 1
+
+
 async def test_token_rejected_twice_does_not_loop(
     api: FakeEMTAPI, account: EMTAccountClient
 ) -> None:

@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from emt_madrid import EMTAccountClient, IncidentStatus
+from emt_madrid import APIResponseError, EMTAccountClient, IncidentStatus
 from emt_madrid.infrastructure.parsing import MADRID
 from tests.contract.fake_emt_api import INCIDENTS, FakeEMTAPI, load
 
@@ -99,6 +99,26 @@ async def test_defective_alert_does_not_discard_the_others(
     api.reply(INCIDENTS, response)
 
     assert len(await account.get_incidents(status=None)) == 4
+
+
+@pytest.mark.parametrize("channel", [{}, {"item": None}, {"item": []}])
+async def test_no_alerts(
+    api: FakeEMTAPI, account: EMTAccountClient, channel: dict
+) -> None:
+    """Never observed. An RSS channel without alerts may have no "item"."""
+    api.reply(INCIDENTS, {"code": "00", "data": [channel]})
+
+    assert await account.get_incidents(status=None) == []
+
+
+@pytest.mark.parametrize("data", [["text"], [{"item": "text"}]])
+async def test_unknown_structure_is_not_a_network_without_alerts(
+    api: FakeEMTAPI, account: EMTAccountClient, data: list
+) -> None:
+    api.reply(INCIDENTS, {"code": "00", "data": data})
+
+    with pytest.raises(APIResponseError, match="Unexpected structure"):
+        await account.get_incidents(status=None)
 
 
 async def test_unreadable_dates(api: FakeEMTAPI, account: EMTAccountClient) -> None:

@@ -3,6 +3,7 @@
 import pytest
 
 from emt_madrid import (
+    APIResponseError,
     BusArrival,
     EMTAccountClient,
     EMTClient,
@@ -174,6 +175,8 @@ class TestUnexpectedData:
             ({"estimateArrive": None}, "estimate_arrive_sec", None),
             ({"DistanceBus": None}, "distance_bus", None),
             ({"DistanceBus": -12}, "distance_bus", -12),
+            ({"DistanceBus": 10**400}, "distance_bus", None),
+            ({"geometry": {"coordinates": [10**400, 1]}}, "coordinates", []),
             ({"isHead": True}, "is_head", True),
             ({"isHead": "True"}, "is_head", True),
             ({"bus": "4849"}, "bus_id", 4849),
@@ -218,6 +221,19 @@ class TestUnexpectedData:
 
         assert [bus.bus_id for bus in stop.bus_arrivals] == [1, 2]
         assert "Ignoring a bus arrival" in caplog.text
+
+    @pytest.mark.parametrize(
+        "data",
+        ["text", {"Arrive": []}, ["text"], [{"Other": 1}], [{"Arrive": {"line": "5"}}]],
+        ids=["text", "object", "list-of-text", "no-arrive", "arrive-object"],
+    )
+    async def test_unknown_structure_is_not_a_stop_without_buses(
+        self, api: FakeEMTAPI, account: EMTAccountClient, data: object
+    ) -> None:
+        api.reply(arrives(72), {"code": "00", "data": data})
+
+        with pytest.raises(APIResponseError, match="Unexpected structure"):
+            await account.get_arrivals(72)
 
 
 class TestSingleStopClient:

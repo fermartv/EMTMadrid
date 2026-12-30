@@ -88,6 +88,21 @@ async def test_every_endpoint_fails_the_same_way(
     assert type(error.value).__module__ == EMTError.__module__
 
 
+@pytest.mark.parametrize(("path", "call"), ENDPOINTS)
+@pytest.mark.parametrize("data", ["text", {"key": "value"}], ids=["text", "object"])
+async def test_every_endpoint_rejects_an_unknown_structure(
+    api: FakeEMTAPI, account: EMTAccountClient, path: str, call: Call, data: object
+) -> None:
+    if path == arroundstop(72):
+        api.reply(detail(72), load("detail_not_available"))
+    api.reply(path, {"code": "00", "data": data})
+
+    with pytest.raises(APIResponseError) as error:
+        await call(account)
+
+    assert type(error.value) is APIResponseError
+
+
 async def test_code_80_without_the_usual_text_is_still_an_authentication_error(
     api: FakeEMTAPI, account: EMTAccountClient
 ) -> None:

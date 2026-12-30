@@ -1,6 +1,8 @@
 """Conversion of EMT API data into domain models.
 
-A defective item never discards the rest: it is skipped with a warning.
+A defective item never discards the rest: it is skipped with a warning. When the list
+that should contain the items is not recognizable, the whole response is an error, so
+that it is not mistaken for an empty one.
 """
 
 import logging
@@ -11,6 +13,7 @@ from typing import Any
 from emt_madrid.domain.bike_station import BikeStation
 from emt_madrid.domain.bus_arrival import BusArrival
 from emt_madrid.domain.day_type import DayType
+from emt_madrid.domain.exceptions import APIResponseError
 from emt_madrid.domain.incident import Incident
 from emt_madrid.domain.line import Line
 from emt_madrid.domain.nearby_stop import NearbyStop
@@ -35,6 +38,32 @@ _DAY_TYPES = {
     "SA": DayType.SATURDAY,
     "FE": DayType.FESTIVE,
 }
+
+
+def _read_list(container: dict[str, Any], key: str, subject: str) -> list[Any]:
+    """Return a list of the response, which is empty if it is missing or null."""
+    value = container.get(key)
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise APIResponseError(
+            f'Unexpected structure in {subject}: "{key}" is not a list '
+            f"but {type(value).__name__}"
+        )
+    return value
+
+
+def _read_container(response: dict[str, Any], subject: str) -> dict[str, Any] | None:
+    """Return the object that wraps the items in "data", or None if it is empty."""
+    data = _read_list(response, "data", subject)
+    if not data:
+        return None
+    if not isinstance(data[0], dict):
+        raise APIResponseError(
+            f'Unexpected structure in {subject}: "data" does not contain an object '
+            f"but {type(data[0]).__name__}"
+        )
+    return data[0]
 
 
 def _parse_items[T](
@@ -123,7 +152,7 @@ def parse_nearby_stop(stop_id: int, response: dict[str, Any]) -> Stop | None:
     data = next(
         (
             stop
-            for stop in to_list(response.get("data"))
+            for stop in _read_list(response, "data", f"stops near {stop_id}")
             if isinstance(stop, dict) and to_int(stop.get("stopId")) == to_int(stop_id)
         ),
         None,
@@ -141,7 +170,8 @@ def _parse_stop_with_distance(data: dict[str, Any]) -> NearbyStop | None:
 
 def parse_nearby_stops(response: dict[str, Any]) -> list[NearbyStop]:
     """Return the stops of an ARROUNDXY response, in the order of the API."""
-    return _parse_items(response.get("data"), _parse_stop_with_distance, "stop")
+    stops = _read_list(response, "data", "stops near a point")
+    return _parse_items(stops, _parse_stop_with_distance, "stop")
 
 
 def _parse_arrival(data: dict[str, Any]) -> BusArrival | None:
@@ -165,7 +195,12 @@ def _parse_arrival(data: dict[str, Any]) -> BusArrival | None:
 
 def parse_arrivals(response: dict[str, Any]) -> list[BusArrival]:
     """Return the buses of an ARRIVAL response, in the order of the API."""
-    arrivals = first_dict(response.get("data")).get("Arrive")
+    container = _read_container(response, "arrivals")
+    if container is None:
+        return []
+    if "Arrive" not in container:
+        raise APIResponseError('Unexpected structure in arrivals: "Arrive" is missing')
+    arrivals = _read_list(container, "Arrive", "arrivals")
     return _parse_items(arrivals, _parse_arrival, "bus arrival")
 
 
@@ -201,7 +236,8 @@ def _parse_incident(data: dict[str, Any]) -> Incident | None:
 
 def parse_incidents(response: dict[str, Any]) -> list[Incident]:
     """Return the service alerts of an INCIDENTS response."""
-    items = first_dict(response.get("data")).get("item")
+    container = _read_container(response, "incidents") or {}
+    items = _read_list(container, "item", "incidents")
     return _parse_items(items, _parse_incident, "incident")
 
 
@@ -230,4 +266,5 @@ def _parse_bike_station(data: dict[str, Any]) -> BikeStation | None:
 
 def parse_bike_stations(response: dict[str, Any]) -> list[BikeStation]:
     """Return the BiciMAD stations of a STATIONS response."""
-    return _parse_items(response.get("data"), _parse_bike_station, "BiciMAD station")
+    stations = _read_list(response, "data", "BiciMAD stations")
+    return _parse_items(stations, _parse_bike_station, "BiciMAD station")

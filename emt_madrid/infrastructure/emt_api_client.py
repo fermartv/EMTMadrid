@@ -212,16 +212,19 @@ class EMTAuthenticatedClient:
 
 
 def _get_expiration(login_data: dict[str, Any]) -> datetime | None:
-    """Return when the token expires, or None if the API does not say it.
+    """Return when the token expires, or None if the API does not say it clearly.
 
     A token recovered from the cache of the API has an absolute date, while a new
     one only has its lifetime in seconds.
     """
     absolute = login_data.get("tokenDteExpiration")
     milliseconds = to_int(absolute.get("$date")) if isinstance(absolute, dict) else None
-    if milliseconds is not None:
-        return datetime.fromtimestamp(milliseconds / 1000, UTC)
     seconds = to_int(login_data.get("tokenSecExpiration"))
-    if seconds is not None:
-        return datetime.now(UTC) + timedelta(seconds=seconds)
+    try:
+        if milliseconds is not None:
+            return datetime.fromtimestamp(milliseconds / 1000, UTC)
+        if seconds is not None:
+            return datetime.now(UTC) + timedelta(seconds=seconds)
+    except (ValueError, OverflowError, OSError):
+        return None
     return None

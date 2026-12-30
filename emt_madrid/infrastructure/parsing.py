@@ -22,7 +22,7 @@ def to_int(value: Any) -> int | None:
     """Return the value as an integer, or None if it is not a number."""
     try:
         number = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     return int(number) if math.isfinite(number) else None
 
@@ -56,7 +56,7 @@ def to_coordinates(geometry: Any) -> list[float]:
         return []
     try:
         longitude, latitude = float(coordinates[0]), float(coordinates[1])
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return []
     return [longitude, latitude] if longitude or latitude else []
 
