@@ -129,7 +129,8 @@ Every exception inherits from `EMTError` and can be imported from `emt_madrid`.
 | `EMTConnectionError` | No connection, timeout (10 seconds) or HTTP 5xx | Yes, later |
 | `APILimitExceededError` | Too many requests | Yes, much later |
 | `InvalidCredentialsError` | Wrong email or password | No |
-| `AuthenticationError` | The API rejects a token it has just issued. Base class of the previous one | Yes, later |
+| `InvalidTokenError` | The API rejects a token it has just issued | Yes, later |
+| `AuthenticationError` | Any other authentication failure. Base class of the previous two | Yes, later |
 | `StopNotFoundError` | The stop does not exist | No |
 | `LinesNotFoundError` | Some requested lines do not serve the stop; see its `lines` attribute | No |
 | `BikeStationNotFoundError` | No BiciMAD station has that number | No |
