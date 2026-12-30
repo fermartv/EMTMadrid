@@ -1,3 +1,4 @@
+import copy
 import unittest.mock
 
 import aiohttp
@@ -247,3 +248,55 @@ class TestGetArrivals:
             await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
 
         assert not isinstance(exc_info.value, ArrivalsNotFoundError)
+
+
+class TestErrorDescription:
+    """The API description must reach the exception message."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "method", ["get_arrivals", "get_stop_info", "get_nearby_stops"]
+    )
+    @pytest.mark.parametrize(
+        ("extra", "expected"),
+        [
+            ({"description": "texto de prueba"}, "Code: 99. texto de prueba"),
+            (
+                {"description": [{"ES": "texto"}, {"EN": "text"}]},
+                "Code: 99. texto / text",
+            ),
+            ({}, "Code: 99"),
+        ],
+        ids=["text", "list", "missing"],
+    )
+    async def test_description_in_message(
+        self, method: str, extra: dict, expected: str
+    ) -> None:
+        response = {"code": "99", "data": [], **extra}
+        emt_api_repository = EMTAPIRepository(
+            FakeEMTAuthenticatedClient(response)  # type: ignore
+        )
+        argument = (
+            copy.deepcopy(STOP_GET_INFO_OK)
+            if method == "get_arrivals"
+            else STOP_GET_INFO_OK.stop_id
+        )
+
+        with pytest.raises(APIResponseError) as exc_info:
+            await getattr(emt_api_repository, method)(argument)
+
+        assert str(exc_info.value).endswith(expected)
+
+    @pytest.mark.asyncio
+    async def test_token_is_redacted(self) -> None:
+        token = "3bd5855a-ed3d-41d5-8b4b-182726f86031"
+        response = {"code": "99", "description": f"Error with token: {token}"}
+        emt_api_repository = EMTAPIRepository(
+            FakeEMTAuthenticatedClient(response)  # type: ignore
+        )
+
+        with pytest.raises(APIResponseError) as exc_info:
+            await emt_api_repository.get_arrivals(copy.deepcopy(STOP_GET_INFO_OK))
+
+        assert token not in str(exc_info.value)
+        assert "Error with token: ***" in str(exc_info.value)

@@ -1,4 +1,7 @@
+import logging
+import re
 from datetime import time
+from typing import Any
 
 import aiohttp
 
@@ -17,6 +20,39 @@ from emt_madrid.domain.line import Line
 from emt_madrid.domain.stop import Stop
 from emt_madrid.infrastructure.emt_api_client import EMTAuthenticatedClient
 from emt_madrid.infrastructure.emt_api_endpoints import Stops
+
+_LOGGER = logging.getLogger(__name__)
+
+_TOKEN_PATTERN = re.compile(
+    r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE
+)
+
+
+def _describe_response(response: dict[str, Any]) -> str:
+    """Return the code and description of an API response for error messages.
+
+    The description can be a string, a list of texts by language such as
+    ``[{"ES": "..."}, {"EN": "..."}]``, or be missing. Tokens are redacted.
+    """
+    code = f"{_describe_response(response)}"
+    description = response.get("description")
+
+    if isinstance(description, list):
+        texts = []
+        for item in description:
+            if isinstance(item, dict):
+                values = item.values()
+            else:
+                values = [item]
+            for text in values:
+                texts.append(str(text))
+        description = " / ".join(texts)
+
+    if not description:
+        return code
+
+    return f"{code}. {_TOKEN_PATTERN.sub('***', str(description).strip())}"
+
 
 
 class EMTAPIRepository(EMTRepository):
@@ -53,7 +89,7 @@ class EMTAPIRepository(EMTRepository):
             ):
                 raise StopNotFoundError(
                     stop_id=stop_id,
-                    message=f"Stop {stop_id} not found. Code: {response.get('code')}",
+                    message=f"Stop {stop_id} not found. {_describe_response(response)}",
                 )
 
             if (
@@ -61,7 +97,7 @@ class EMTAPIRepository(EMTRepository):
                 != Stops.ARROUNDSTOP["responses"]["stop_data_retrieved"]
             ):
                 raise APIResponseError(
-                    f"Failed to retrieve nearby stops for stop {stop_id}. Code: {response.get('code')}"
+                    f"Failed to retrieve nearby stops for stop {stop_id}. {_describe_response(response)}"
                 )
 
             stops_data = response.get("data", [])
@@ -69,7 +105,7 @@ class EMTAPIRepository(EMTRepository):
             if not stops_data:
                 raise StopNotFoundError(
                     stop_id=stop_id,
-                    message=f"No nearby stops found for stop {stop_id}. Code: {response.get('code')}",
+                    message=f"No nearby stops found for stop {stop_id}. {_describe_response(response)}",
                 )
 
             stop_data = stops_data[0]
@@ -134,7 +170,7 @@ class EMTAPIRepository(EMTRepository):
 
             if response.get("code", {}) == Stops.DETAIL["responses"]["stop_not_found"]:
                 raise StopNotFoundError(
-                    message=f"Stop {stop_id} not found. Code: {response.get('code')}"
+                    message=f"Stop {stop_id} not found. {_describe_response(response)}"
                 )
 
             if (
@@ -147,7 +183,7 @@ class EMTAPIRepository(EMTRepository):
 
             if not stops_data:
                 raise APIResponseError(
-                    f"No information found for stop {stop_id}. Code: {response.get('code')}"
+                    f"No information found for stop {stop_id}. {_describe_response(response)}"
                 )
 
             stop_data = stops_data[0].get("stops", [{}])[0] if stops_data else {}
@@ -228,18 +264,18 @@ class EMTAPIRepository(EMTRepository):
 
             if response.get("code") == Stops.ARRIVAL["responses"]["api_limit_exceeded"]:
                 raise APILimitExceededError(
-                    f"API rate limit exceeded for stop {stop.stop_id}. Code: {response.get('code')}"
+                    f"API rate limit exceeded for stop {stop.stop_id}. {_describe_response(response)}"
                 )
 
             if response.get("code") == Stops.ARRIVAL["responses"]["stop_not_found"]:
                 raise StopNotFoundError(
                     stop_id=stop.stop_id,
-                    message=f"No nearby stops found for stop {stop.stop_id}. Code: {response.get('code')}",
+                    message=f"No nearby stops found for stop {stop.stop_id}. {_describe_response(response)}",
                 )
 
             if response.get("code") != Stops.ARRIVAL["responses"]["arrivals_retrieved"]:
                 raise APIResponseError(
-                    f"Unexpected response from arrivals endpoint for stop {stop.stop_id}. Code: {response.get('code')}"
+                    f"Unexpected response from arrivals endpoint for stop {stop.stop_id}. {_describe_response(response)}"
                 )
 
             response_data = response.get("data", [])
