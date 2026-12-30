@@ -229,3 +229,10 @@ STOP_GET_ARRIVALS_UNKNOWN_CODE_RESPONSE = {
     "description": "Unknown error",
     "data": [],
 }
+
+STOP_GET_ARRIVALS_NO_ESTIMATIONS_RESPONSE = {
+    "code": "01",
+    "description": "No estimations found (lapsed: 129 millsecs)",
+    "datetime": "2026-12-30T12:01:42.557496",
+    "data": [{"Arrive": [], "StopInfo": [], "ExtraInfo": [], "Incident": {}}],
+}

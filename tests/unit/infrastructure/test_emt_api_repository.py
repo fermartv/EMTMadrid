@@ -1,4 +1,5 @@
 import copy
+import logging
 import unittest.mock
 
 import aiohttp
@@ -16,6 +17,7 @@ from tests.unit.infrastructure.fixtures.test_get_arrivals_fixture import (
     STOP_GET_ARRIVALS_EMPTY_RESPONSE,
     STOP_GET_ARRIVALS_LIMIT_EXCEEDED_RESPONSE,
     STOP_GET_ARRIVALS_NO_DATA_RESPONSE,
+    STOP_GET_ARRIVALS_NO_ESTIMATIONS_RESPONSE,
     STOP_GET_ARRIVALS_NOT_FOUND_RESPONSE,
     STOP_GET_ARRIVALS_OK,
     STOP_GET_ARRIVALS_OK_RESPONSE,
@@ -248,6 +250,26 @@ class TestGetArrivals:
             await emt_api_repository.get_arrivals(STOP_GET_INFO_OK)
 
         assert not isinstance(exc_info.value, ArrivalsNotFoundError)
+
+    @pytest.mark.asyncio
+    async def test_get_arrivals_no_estimations_clears_previous_arrivals(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        previous_stop = copy.deepcopy(STOP_GET_ARRIVALS_OK)
+        assert previous_stop.bus_arrivals
+        emt_authenticated_client = FakeEMTAuthenticatedClient(
+            STOP_GET_ARRIVALS_NO_ESTIMATIONS_RESPONSE
+        )
+        emt_api_repository = EMTAPIRepository(emt_authenticated_client)  # type: ignore
+
+        with caplog.at_level(logging.DEBUG, logger="emt_madrid"):
+            stop = await emt_api_repository.get_arrivals(previous_stop)
+
+        assert stop.bus_arrivals == []
+        for line in stop.stop_lines:
+            assert line.arrival is None
+            assert line.next_arrival is None
+        assert "No estimations found" in caplog.text
 
 
 class TestErrorDescription:

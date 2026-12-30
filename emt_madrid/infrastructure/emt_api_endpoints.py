@@ -73,6 +73,7 @@ class Stops:
         "data": {"stopId": "", "Text_EstimationsRequired_YN": "Y"},
         "responses": {
             "arrivals_retrieved": "00",
+            "no_estimations": "01",
             "stop_not_found": "80",
             "api_limit_exceeded": "98",
         },
