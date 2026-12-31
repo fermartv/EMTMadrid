@@ -1,0 +1,68 @@
+{
+  "code": "00",
+  "description": "Data recovered OK",
+  "data": [
+    {
+      "stopId": 2115,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -3.705616121396342,
+          40.41513710448409
+        ]
+      },
+      "stopName": "Plaza Santa Cruz-Plaza Mayor",
+      "address": "Plaza de Santa Cruz frente al Nº1                      ",
+      "metersToPoint": 239,
+      "lines": [
+        {
+          "line": "603",
+          "label": "M3",
+          "nameA": "PUERTA DEL SOL/SEVILLA",
+          "nameB": "PUERTA TOLEDO",
+          "metersFromHeader": 1888,
+          "to": "A"
+        }
+      ]
+    },
+    {
+      "stopId": 4025,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -3.702833610585003,
+          40.41469907672767
+        ]
+      },
+      "stopName": "Benavente",
+      "address": "Cruz, 39                                               ",
+      "metersToPoint": 245,
+      "lines": [
+        {
+          "line": "362",
+          "label": "002",
+          "nameA": "PUERTA DE TOLEDO",
+          "nameB": "ARGÜELLES",
+          "metersFromHeader": 1457,
+          "to": "B"
+        },
+        {
+          "line": "601",
+          "label": "M1",
+          "nameA": "SOL SEVILLA",
+          "nameB": "EMBAJADORES",
+          "metersFromHeader": 1671,
+          "to": "A"
+        },
+        {
+          "line": "603",
+          "label": "M3",
+          "nameA": "PUERTA DEL SOL/SEVILLA",
+          "nameB": "PUERTA TOLEDO",
+          "metersFromHeader": 2871,
+          "to": "A"
+        }
+      ]
+    }
+  ]
+}

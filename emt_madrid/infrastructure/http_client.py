@@ -3,12 +3,21 @@ from urllib.parse import urljoin
 
 import aiohttp
 
+from emt_madrid.domain.exceptions import (
+    APILimitExceededError,
+    APIResponseError,
+    EMTConnectionError,
+    InvalidTokenError,
+)
 from emt_madrid.infrastructure.emt_api_config import EMTAPIConfig
 
 
 class HTTPClient:
     """
     HTTP client for making requests to the EMT API.
+
+    It is the only place that knows about aiohttp errors: everything it raises is
+    a domain exception that keeps the original error as its cause.
 
     Args:
         config: EMTAPIConfig object containing API configuration
@@ -21,6 +30,9 @@ class HTTPClient:
         """Initialize HTTPClient with default base URL"""
         self.session: aiohttp.ClientSession | None = session
         self.base_url: str = config.BASE_URL
+        self._timeout = aiohttp.ClientTimeout(
+            total=getattr(config, "TIMEOUT_SECONDS", EMTAPIConfig.TIMEOUT_SECONDS)
+        )
 
     async def exchange(
         self,
@@ -44,7 +56,12 @@ class HTTPClient:
             Response JSON data as dictionary
 
         Raises:
-            aiohttp.ClientResponseError: If HTTP response status is not successful
+            EMTConnectionError: If the API cannot be reached, takes too long or
+                answers with an HTTP 5xx
+            InvalidTokenError: If the API answers with an HTTP 401
+            APILimitExceededError: If the API answers with an HTTP 429
+            APIResponseError: If the API answers with any other HTTP 4xx or with
+                something that is not a JSON object
         """
         session = self.session
         if session is None:
@@ -52,13 +69,49 @@ class HTTPClient:
 
         url = urljoin(self.base_url, endpoint)
 
-        async with session.request(
-            method=method,
-            url=url,
-            params=params,
-            json=data if isinstance(data, dict) else None,
-            data=data if not isinstance(data, dict) else None,
-            headers=headers,
-        ) as response:
-            response.raise_for_status()
-            return await response.json()
+        try:
+            async with session.request(
+                method=method,
+                url=url,
+                params=params,
+                json=data if isinstance(data, dict) else None,
+                data=data if not isinstance(data, dict) else None,
+                headers=headers,
+                timeout=self._timeout,
+            ) as response:
+                response.raise_for_status()
+                body = await response.json(content_type=None)
+        except aiohttp.ClientResponseError as e:
+            raise _translate_http_status(e, endpoint) from e
+        except TimeoutError as e:
+            raise EMTConnectionError(
+                f"The EMT API took too long to answer ({endpoint})"
+            ) from e
+        except aiohttp.ClientError as e:
+            raise EMTConnectionError(
+                f"Could not reach the EMT API ({endpoint}): {e}"
+            ) from e
+        except ValueError as e:
+            raise APIResponseError(
+                f"The EMT API answered with invalid JSON ({endpoint})"
+            ) from e
+
+        if not isinstance(body, dict):
+            raise APIResponseError(
+                f"The EMT API did not answer with a JSON object ({endpoint})"
+            )
+        return body
+
+
+def _translate_http_status(
+    error: aiohttp.ClientResponseError, endpoint: str
+) -> Exception:
+    """Return the domain exception for an HTTP error status."""
+    detail = f"HTTP {error.status} {error.message} ({endpoint})"
+    if error.status == 401:
+        return InvalidTokenError(f"The EMT API rejected the access token: {detail}")
+    if error.status == 429:
+        return APILimitExceededError(f"API rate limit exceeded: {detail}")
+    if error.status >= 500:
+        return EMTConnectionError(f"The EMT API is not available: {detail}")
+    return APIResponseError(f"The EMT API rejected the request: {detail}")

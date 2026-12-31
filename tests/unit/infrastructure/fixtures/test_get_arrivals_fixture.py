@@ -217,3 +217,22 @@ STOP_GET_ARRIVALS_NO_DATA_RESPONSE = {
     "description": " Data recovered  OK  (lapsed: 1065 millsecs)",
     "datetime": "2023-07-10T19:29:24.959411",
 }
+
+STOP_GET_ARRIVALS_LIMIT_EXCEEDED_RESPONSE = {
+    "code": "98",
+    "description": "Limit use API reached",
+    "data": [],
+}
+
+STOP_GET_ARRIVALS_UNKNOWN_CODE_RESPONSE = {
+    "code": "99",
+    "description": "Unknown error",
+    "data": [],
+}
+
+STOP_GET_ARRIVALS_NO_ESTIMATIONS_RESPONSE = {
+    "code": "01",
+    "description": "No estimations found (lapsed: 129 millsecs)",
+    "datetime": "2026-12-30T12:01:42.557496",
+    "data": [{"Arrive": [], "StopInfo": [], "ExtraInfo": [], "Incident": {}}],
+}

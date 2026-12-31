@@ -6,8 +6,7 @@ from typing import Any
 import aiohttp
 from dotenv import load_dotenv
 
-from emt_madrid.domain.exceptions import EMTError
-from emt_madrid.main import EMTClient
+from emt_madrid import EMTAccountClient, EMTError
 
 # Load environment variables from .env file
 load_dotenv()
@@ -22,24 +21,11 @@ OUTPUT_FILE = "stops.json"
 semaphore = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
 
 
-async def fetch_stop(stop_id: int, session: aiohttp.ClientSession) -> dict[str, Any]:
+async def fetch_stop(stop_id: int, account: EMTAccountClient) -> dict[str, Any]:
     """Fetch information for a single stop."""
     async with semaphore:
         try:
-            email = os.getenv("EMT_API_EMAIL")
-            password = os.getenv("EMT_API_PASSWORD")
-            if not email or not password:
-                raise ValueError(
-                    "EMT_API_EMAIL and EMT_API_PASSWORD environment variables must be set"
-                )
-
-            emt_client = EMTClient(
-                email=email,
-                password=password,
-                stop_id=stop_id,
-                session=session,
-            )
-            stop = await emt_client.get_stop_info()
+            stop = await account.get_stop(stop_id)
             print(f"Fetched stop {stop.stop_id} - {stop.stop_name}")
             # Convert Stop object to dictionary for JSON serialization
             stop_dict = (
@@ -64,16 +50,24 @@ async def fetch_stop(stop_id: int, session: aiohttp.ClientSession) -> dict[str, 
                 else None
             )
             return {"stop_id": stop_id, "data": stop_dict, "error": None}
-        except (EMTError, aiohttp.ClientError, ValueError) as e:
+        except EMTError as e:
             print(f"Error fetching stop {stop_id}: {e!s}")
             return {"stop_id": stop_id, "data": None, "error": str(e)}
 
 
 async def fetch_all_stops() -> list[dict[str, Any]]:
     """Fetch information for all stops from START_STOP to END_STOP."""
+    email = os.getenv("EMT_API_EMAIL")
+    password = os.getenv("EMT_API_PASSWORD")
+    if not email or not password:
+        raise ValueError(
+            "EMT_API_EMAIL and EMT_API_PASSWORD environment variables must be set"
+        )
+
     async with aiohttp.ClientSession() as session:
+        account = EMTAccountClient(email, password, session)
         tasks = [
-            fetch_stop(stop_id, session) for stop_id in range(START_STOP, END_STOP + 1)
+            fetch_stop(stop_id, account) for stop_id in range(START_STOP, END_STOP + 1)
         ]
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
