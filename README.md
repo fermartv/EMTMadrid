@@ -150,7 +150,7 @@ Real-time bus arrival information including:
 - `bus_id`: Unique bus identifier
 - `destination`: Bus destination
 - `coordinates`: Bus GPS coordinates `[longitude, latitude]`, or `[]` if unknown
-- `estimate_arrive_sec`: Estimated arrival time in seconds. `999999` means that the bus is too far away
+- `estimate_arrive_sec`: Estimated arrival time in seconds. `999999`, or `888888` for night lines, means that the bus is too far away
 - `estimate_arrive_min`: The same in minutes, or `None` if the bus is too far away
 - `is_beyond_horizon`: Whether the bus is more than 45 minutes away (90 for night lines)
 - `distance_bus`: Distance to stop in meters

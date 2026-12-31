@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-BEYOND_HORIZON_SECONDS = 999999
+BEYOND_HORIZON_SECONDS = frozenset({888888, 999999})
 
 
 @dataclass(frozen=True)
@@ -14,8 +14,8 @@ class BusArrival:
         coordinates: GPS coordinates of the bus as [longitude, latitude], or an
             empty list when the API does not know the position.
         estimate_arrive_sec: Estimated time until arrival at the stop in seconds.
-            The API sends 999999 when it only knows that the bus is far away; see
-            ``is_beyond_horizon``.
+            The API sends 999999, or 888888 for night lines, when it only knows
+            that the bus is far away; see ``is_beyond_horizon``.
         distance_bus: Distance from the bus to the stop in meters. The API
             sometimes sends negative values.
         is_head: Whether this bus is the head of the line.
@@ -39,7 +39,7 @@ class BusArrival:
 
         It means more than 45 minutes, or more than 90 for night lines.
         """
-        return self.estimate_arrive_sec == BEYOND_HORIZON_SECONDS
+        return self.estimate_arrive_sec in BEYOND_HORIZON_SECONDS
 
     @property
     def estimate_arrive_min(self) -> int | None:

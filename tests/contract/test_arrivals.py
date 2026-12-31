@@ -96,16 +96,36 @@ async def test_two_buses_in_the_same_minute_are_two_buses(
     assert (line.arrival, line.next_arrival) == (1, 1)
 
 
-async def test_999999_means_too_far_away(
-    api: FakeEMTAPI, account: EMTAccountClient
+@pytest.mark.parametrize("estimate", [999999, 888888])
+async def test_values_that_mean_too_far_away(
+    api: FakeEMTAPI, account: EMTAccountClient, estimate: int
 ) -> None:
-    """More than 45 minutes, or 90 for night lines. It is not a real estimate."""
-    api.reply(arrives(72), arrives_with(arrival(estimateArrive=999999)))
+    """They are not real estimates. 888888 was seen in the night line N14."""
+    api.reply(arrives(72), arrives_with(arrival(estimateArrive=estimate)))
 
     [bus] = (await account.get_arrivals(72)).bus_arrivals
 
     assert bus.is_beyond_horizon
     assert bus.estimate_arrive_min is None
+
+
+async def test_next_lap_of_a_night_bus_is_not_an_arrival_of_the_line(
+    api: FakeEMTAPI, account: EMTAccountClient
+) -> None:
+    """Seen in stop 1184 with line N14: the same bus comes twice."""
+    api.reply(
+        arrives(72),
+        arrives_with(
+            arrival(bus=5627, estimateArrive=3410, DistanceBus=393),
+            arrival(bus=5627, estimateArrive=888888, DistanceBus=398),
+        ),
+    )
+
+    stop = await account.get_arrivals(72, ["27"])
+
+    [line] = stop.stop_lines
+    assert (line.arrival, line.next_arrival) == (56, None)
+    assert len(stop.bus_arrivals) == 2
 
 
 async def test_buses_too_far_away_do_not_count_as_arrivals_of_the_line(
