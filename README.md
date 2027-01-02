@@ -214,6 +214,7 @@ EMTMadrid/
 - `make check-typing`: Run static type checking
 - `make check-lint`: Check code style
 - `make check-format`: Check code formatting
+- `make check-secrets`: Look for credentials in the commits of the current branch
 - `make lint`: Fix code style issues
 - `make format`: Format code
 - `make pre-commit`: Run all checks and tests (used in CI)
