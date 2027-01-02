@@ -49,6 +49,10 @@ check-lint: pre-requirements ## Checks the code style
 check-format: pre-requirements  ## Check format python code
 	uv run ruff format --check
 
+.PHONY: check-secrets
+check-secrets: ## Look for credentials in the history of the current branch
+	scripts/find-secrets.sh HEAD
+
 checks: check-typing check-lint check-format ## Run all checks
 
 .PHONY: lint
