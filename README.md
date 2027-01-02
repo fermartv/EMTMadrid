@@ -48,7 +48,7 @@ pip install emt-madrid
    ```
    This will:
    - Install Python 3.13.2 using uv
-   - Set up pre-commit hooks
+   - Set up the git hooks
    - Install all dependencies
    - Activate the virtual environment
 
@@ -218,6 +218,10 @@ EMTMadrid/
 - `make format`: Format code
 - `make pre-commit`: Run all checks and tests (used in CI)
 - `make run-example`: Run the basic example
+
+### Credentials Check
+
+Before each push, a git hook looks for credentials in the new commits with [gitleaks](https://github.com/gitleaks/gitleaks#installing), which has to be installed, and cancels the push if it finds any. It also looks for the exact values of your `.env` files. The rules and the false positives are in `.gitleaks.toml`.
 
 ### Adding Dependencies
 
