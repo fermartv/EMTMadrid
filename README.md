@@ -217,7 +217,8 @@ EMTMadrid/
 - `make check-secrets`: Look for credentials in the commits of the current branch
 - `make lint`: Fix code style issues
 - `make format`: Format code
-- `make pre-commit`: Run all checks and tests (used in CI)
+- `make checks`: Run the typing, style and format checks
+- `make pre-commit`: Run the style and format checks (used by the git hook)
 - `make run-example`: Run the basic example
 
 ### Credentials Check
@@ -247,7 +248,7 @@ Contributions are welcome! Please follow these steps:
 5. Open a Pull Request
 
 Before submitting your PR, please make sure to:
-- Run all tests with `make test`
+- Run all tests with `make test` and all checks with `make checks`
 - Ensure code style is consistent with `make lint` and `make format`
 - Update the documentation if needed
 

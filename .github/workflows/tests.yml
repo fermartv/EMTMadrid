@@ -1,6 +1,8 @@
 name: Pass checks and tests
 on:
   push:
+    branches:
+      - main
   pull_request:
   workflow_call:
     inputs:

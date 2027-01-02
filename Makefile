@@ -82,4 +82,4 @@ test-gitflow-actions:  ## Test CI actions.
 		--container-daemon-socket $(ACT_DAEMON_SOCKET)
 
 .PHONY: pre-commit
-pre-commit: pre-requirements checks test test-gitflow-actions
+pre-commit: check-lint check-format ## Run the quick checks of the git hook

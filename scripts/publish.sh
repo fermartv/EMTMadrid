@@ -1,7 +1,7 @@
 #!/bin/bash
-# Script para publicar manualmente a TestPyPI o PyPI
-# Uso: ./scripts/publish.sh [testpypi|pypi]
-# Por defecto: testpypi
+# Publish manually to TestPyPI or PyPI
+# Usage: ./scripts/publish.sh [testpypi|pypi]
+# Default: testpypi
 
 set -e
 
@@ -10,25 +10,25 @@ REPO=${1:-testpypi}
 case "$REPO" in
     testpypi)
         REPO_URL="https://test.pypi.org/legacy/"
-        echo "Publicando a TestPyPI..."
+        echo "Publishing to TestPyPI..."
         ;;
     pypi)
         REPO_URL="https://upload.pypi.org/legacy/"
-        echo "Publicando a PyPI (producción)..."
+        echo "Publishing to PyPI (production)..."
         ;;
     *)
-        echo "Uso: $0 [testpypi|pypi]"
-        echo "Ejemplo: $0 testpypi"
+        echo "Usage: $0 [testpypi|pypi]"
+        echo "Example: $0 testpypi"
         exit 1
         ;;
 esac
 
 # Build
-echo "Construyendo paquete..."
+echo "Building the package..."
 hatch build
 
 # Publish
-echo "Subiendo a $REPO..."
+echo "Uploading to $REPO..."
 twine upload --repository-url "$REPO_URL" dist/*
 
-echo "✅ Publicación completada a $REPO"
+echo "✅ Published to $REPO"
